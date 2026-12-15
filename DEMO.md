@@ -8,7 +8,7 @@ npm run build && npm run preview     # http://localhost:4173 (production build, 
 ```
 
 1. Open `http://localhost:4173/` on a phone-size window (390 px wide).
-2. Press **«إعادة ضبط البيانات»** at the bottom of the entry screen and confirm. This restores the seed: the December bill is unpaid again, the bell shows 2, history has 9 payments.
+2. Press **«إعادة ضبط البيانات»** at the bottom of the entry screen and confirm. This restores the seed: the December bill is unpaid again, the bell shows 2, history has 5 payments.
 
 ## Click path / مسار النقرات
 

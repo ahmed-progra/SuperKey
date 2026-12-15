@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Route, Routes, useLocation, useNavigationType } from 'react-router-dom'
 import { BottomNav } from './customer/components/parts'
 import BillDetails from './customer/pages/BillDetails'
@@ -16,12 +17,17 @@ const TAB_PATHS = ['/customer', '/customer/bills', '/customer/payments', '/custo
 export default function App() {
   const { pathname } = useLocation()
   const back = useNavigationType() === 'POP'
+  // The first screen after a load or refresh appears without a slide.
+  const [firstPath] = useState(pathname)
+  const [navigated, setNavigated] = useState(false)
+  if (!navigated && pathname !== firstPath) setNavigated(true) // state update during render, no extra effect pass
+  const transition = navigated || pathname !== firstPath ? (back ? 'page-back' : 'page-forward') : ''
   const withNav = TAB_PATHS.includes(pathname.replace(/\/$/, ''))
   return (
     <>
       <MiniAppBar />
       {/* Keyed by path so every screen replays its entrance. The nav stays outside: a transform would break its position:fixed. */}
-      <div key={pathname} className={`${back ? 'page-back' : 'page-forward'} ${withNav ? 'pb-28' : ''}`}>
+      <div key={pathname} className={`${transition} ${withNav ? 'pb-28' : ''}`}>
         <Routes>
           <Route path="/" element={<Entry />} />
           <Route path="/customer">

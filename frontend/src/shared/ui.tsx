@@ -192,6 +192,19 @@ export function Sheet({ title, onClose, dismissible = true, children }: {
     if (dismissible) setClosing(true)
   }, [dismissible])
 
+  // `onClose` runs once: on the exit animation's end, or after a timeout if no animation runs.
+  const closed = useRef(false)
+  const finishClose = useCallback(() => {
+    if (closed.current) return
+    closed.current = true
+    onClose()
+  }, [onClose])
+  useEffect(() => {
+    if (!closing) return
+    const timer = setTimeout(finishClose, 400)
+    return () => clearTimeout(timer)
+  }, [closing, finishClose])
+
   useEffect(() => {
     const root = document.getElementById('root')
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
@@ -239,7 +252,7 @@ export function Sheet({ title, onClose, dismissible = true, children }: {
       <div aria-hidden="true" onClick={requestClose}
         className={cx('absolute inset-0 bg-ink/45', closing ? 'animate-[fade-out_200ms_ease-out_forwards]' : 'animate-[fade-in_240ms_ease-out]')} />
       <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} inert={closing}
-        onAnimationEnd={(e) => closing && e.target === e.currentTarget && onClose()}
+        onAnimationEnd={(e) => closing && e.target === e.currentTarget && finishClose()}
         className={cx(
           'relative rounded-t-sheet bg-page px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] outline-none',
           closing ? 'animate-[sheet-down_200ms_var(--ease-out)_forwards]' : 'animate-[sheet-up_320ms_var(--ease-drawer)]',

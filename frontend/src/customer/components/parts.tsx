@@ -39,7 +39,14 @@ export function BottomNav() {
   )
 }
 
+// Survives Home remounts, so the badge pops only when the count goes up (e.g. 2 → 3 after paying).
+let lastUnread: number | undefined
+
 export function HomeHeader({ name, unread }: { name: string; unread: number }) {
+  const pop = lastUnread !== undefined && unread > lastUnread
+  useEffect(() => {
+    lastUnread = unread
+  }, [unread])
   return (
     <header className="flex items-center gap-3 pt-2 pb-5">
       <span aria-hidden="true" className="grid size-12 shrink-0 place-items-center rounded-full bg-primary-50 text-lg font-bold text-primary">
@@ -53,7 +60,7 @@ export function HomeHeader({ name, unread }: { name: string; unread: number }) {
         className="relative ms-auto grid size-11 place-items-center rounded-full bg-card text-ink shadow-soft">
         <BellIcon />
         {unread > 0 && (
-          <span key={unread} className="badge-pop absolute -top-0.5 -end-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-overdue px-1 text-xs font-bold text-on-primary ring-2 ring-page">
+          <span className={`${pop ? 'badge-pop ' : ''}absolute -top-0.5 -end-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-overdue px-1 text-xs font-bold text-on-primary ring-2 ring-page`}>
             {unread > 9 ? '9+' : unread}
           </span>
         )}
