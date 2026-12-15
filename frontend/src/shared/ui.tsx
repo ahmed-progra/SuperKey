@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import type { Bill } from '../api'
 import { LogoMark } from './art'
+import { ripple } from './effects'
 import { AlertIcon, BackIcon, CloseIcon } from './icons'
 import { errorMessage, formatAmount } from './format'
 import { useBack } from './useBack'
@@ -24,9 +25,9 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   icon?: ReactNode
 }
 
-export function Button({ variant = 'primary', loading, to, size = 'md', icon, className, children, disabled, ...rest }: ButtonProps) {
+export function Button({ variant = 'primary', loading, to, size = 'md', icon, className, children, disabled, onPointerDown, ...rest }: ButtonProps) {
   const cls = cx(
-    'inline-flex items-center justify-center gap-2 rounded-full font-semibold select-none',
+    'relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-full font-semibold select-none',
     'transition-[color,background-color,transform] duration-150 ease-(--ease-out) active:scale-97 disabled:active:scale-100',
     size === 'md' ? 'min-h-12 px-6 text-base' : 'min-h-11 px-5 text-sm',
     VARIANT[variant],
@@ -38,9 +39,9 @@ export function Button({ variant = 'primary', loading, to, size = 'md', icon, cl
       {children}
     </>
   )
-  if (to) return <Link to={to} className={cls}>{content}</Link>
+  if (to) return <Link to={to} className={cls} onPointerDown={ripple}>{content}</Link>
   return (
-    <button type="button" className={cls} disabled={disabled || loading} aria-busy={loading || undefined} {...rest}>
+    <button type="button" className={cls} disabled={disabled || loading} aria-busy={loading || undefined} onPointerDown={(e) => { ripple(e); onPointerDown?.(e) }} {...rest}>
       {content}
     </button>
   )

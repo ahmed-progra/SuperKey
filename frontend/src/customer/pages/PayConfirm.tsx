@@ -4,6 +4,7 @@ import { api, ApiError } from '../../api'
 import { errorMessage, formatMonth } from '../../shared/format'
 import { ShieldIcon } from '../../shared/icons'
 import { AmountText, Banner, Button, DetailRow, ErrorState, Header, Sheet } from '../../shared/ui'
+import { sparkAt } from '../../shared/effects'
 import { useAsync } from '../../shared/useAsync'
 import { useBack } from '../../shared/useBack'
 import { BillDetailsSkeleton, BillDetailsView } from './BillDetails'
@@ -70,7 +71,7 @@ export default function PayConfirm() {
 
                 <div className="mt-5 flex flex-col gap-2">
                   {bill.status === 'unpaid' ? (
-                    <Button className="w-full" loading={paying} onClick={confirm}>
+                    <Button className="w-full" loading={paying} onClick={(e) => { sparkAt(e); confirm() }}>
                       {paying ? 'جارٍ الدفع…' : 'تأكيد الدفع'}
                     </Button>
                   ) : (

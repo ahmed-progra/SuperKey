@@ -5,6 +5,7 @@ import { formatAmount, formatDate, formatMonth } from '../../shared/format'
 import { BellIcon, BillIcon, BoltIcon, CheckIcon, FamilyIcon, HistoryIcon, HomeIcon } from '../../shared/icons'
 import { GeneratorArt } from '../../shared/art'
 import { AmountText, Button, Card, Pill, StatusPill } from '../../shared/ui'
+import { reducedMotion } from '../../shared/effects'
 
 const TABS = [
   { to: '/customer', label: 'الرئيسية', icon: HomeIcon },
@@ -69,7 +70,6 @@ export function HomeHeader({ name, unread }: { name: string; unread: number }) {
   )
 }
 
-const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 const COUNT_UP_MS = 350
 
