@@ -1,0 +1,42 @@
+import { useState } from 'react'
+import { api } from '../../api'
+import { BillIcon } from '../../shared/icons'
+import { EmptyState, ErrorState, Skeleton } from '../../shared/ui'
+import { useAsync } from '../../shared/useAsync'
+import { BillRow, FilterPills } from '../components/parts'
+
+type Filter = 'all' | 'unpaid' | 'paid'
+const OPTIONS: { value: Filter; label: string }[] = [
+  { value: 'all', label: 'الكل' },
+  { value: 'unpaid', label: 'غير مدفوعة' },
+  { value: 'paid', label: 'مدفوعة' },
+]
+
+export default function Bills() {
+  const { data, error, reload } = useAsync(() => api.getBills())
+  const [filter, setFilter] = useState<Filter>('all')
+
+  // Filtering only groups the API's own status values; nothing is calculated.
+  const shown = data?.filter((b) =>
+    filter === 'all' ? true : filter === 'unpaid' ? b.status === 'unpaid' : b.status !== 'unpaid')
+
+  return (
+    <div className="flex flex-col gap-4 px-5">
+      <h1 className="pt-2 text-2xl font-bold">فواتيري</h1>
+      <FilterPills options={OPTIONS} value={filter} onChange={setFilter} />
+      {error ? (
+        <ErrorState error={error} onRetry={reload} />
+      ) : !shown ? (
+        [0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-[88px] rounded-card" />)
+      ) : shown.length === 0 ? (
+        <EmptyState icon={<BillIcon size={28} />}
+          title={filter === 'unpaid' ? 'لا توجد فواتير غير مدفوعة' : filter === 'paid' ? 'لا توجد فواتير مدفوعة' : 'لا توجد فواتير بعد'}
+          body={filter === 'unpaid' ? 'أحسنت! كل فواتيرك مدفوعة.' : undefined} />
+      ) : (
+        <ul className="flex flex-col gap-3">
+          {shown.map((b) => <li key={b.id}><BillRow bill={b} /></li>)}
+        </ul>
+      )}
+    </div>
+  )
+}

@@ -1,0 +1,56 @@
+@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap");
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "IBM Plex Sans Arabic", system-ui, sans-serif;
+
+  --color-page: #F6F5F1;
+  --color-card: #FFFFFF;
+  --color-line: #ECE9E2;
+  --color-ink: #1D2A24;
+  --color-muted: #6E7772;
+
+  --color-primary: #35554A;
+  --color-primary-600: #3E6F4C;
+  --color-primary-50: #E3EFE1;
+  --color-gold: #E8C79C;
+  --color-bolt: #E9B44C;
+
+  --color-paid: #2F6B45;     --color-paid-bg: #E3EFE1;
+  --color-unpaid: #9A6A12;   --color-unpaid-bg: #FBF0DC;
+  --color-overdue: #C2443A;  --color-overdue-bg: #FBE6E3;
+
+  --radius-card: 20px;
+  --radius-inner: 14px;
+  --shadow-soft: 0 6px 20px rgba(29, 42, 36, .06);
+}
+
+html { direction: rtl; background: var(--color-page); color: var(--color-ink); }
+body { margin: 0; font-family: var(--font-sans); -webkit-tap-highlight-color: transparent; }
+#root { max-width: 390px; margin-inline: auto; min-height: 100dvh; background: var(--color-page); }
+/* Numbers, codes and dates stay left-to-right inside RTL text. */
+.ltr-nums { direction: ltr; unicode-bidi: isolate; }
+
+@keyframes confetti-pop {
+  0% { opacity: 0; transform: translate(0, 0) rotate(0) scale(.4); }
+  30% { opacity: 1; }
+  100% { opacity: 1; transform: translate(var(--dx), var(--dy)) rotate(var(--r)) scale(1); }
+}
+@keyframes check-in {
+  0% { transform: scale(.6); opacity: 0; }
+  60% { transform: scale(1.06); opacity: 1; }
+  100% { transform: scale(1); }
+}
+@keyframes sheet-up { from { transform: translateY(100%); } to { transform: translateY(0); } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; }
+}
+
+/* The design assets ship with a flat off-white background: fade their edges into whatever sits behind. */
+.img-soft {
+  mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent),
+              linear-gradient(to bottom, transparent, #000 10%, #000 90%, transparent);
+  mask-composite: intersect;
+}
