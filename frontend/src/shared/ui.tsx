@@ -1,7 +1,8 @@
-import { useEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ButtonHTMLAttributes, type PointerEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import type { Bill } from '../api'
+import { LogoMark } from './art'
 import { AlertIcon, BackIcon, CloseIcon } from './icons'
 import { errorMessage, formatAmount } from './format'
 import { useBack } from './useBack'
@@ -27,7 +28,6 @@ export function Button({ variant = 'primary', loading, to, size = 'md', icon, cl
   const cls = cx(
     'inline-flex items-center justify-center gap-2 rounded-full font-semibold select-none',
     'transition-[color,background-color,transform] duration-150 ease-(--ease-out) active:scale-97 disabled:active:scale-100',
-    'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
     size === 'md' ? 'min-h-12 px-6 text-base' : 'min-h-11 px-5 text-sm',
     VARIANT[variant],
     className,
@@ -57,15 +57,31 @@ const PILL = {
   overdue: ['متأخرة', 'text-overdue bg-overdue-bg'],
 } as const
 
+export function Pill({ className, children }: { className: string; children: ReactNode }) {
+  return <span className={cx('inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold transition-colors duration-200', className)}>{children}</span>
+}
+
 /** Overdue comes from the API's `is_overdue`; nothing is calculated here. */
 export function StatusPill({ bill, className }: { bill: Pick<Bill, 'status' | 'is_overdue'>; className?: string }) {
   const [label, color] = PILL[bill.is_overdue ? 'overdue' : bill.status]
-  return <span className={cx('inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold', color, className)}>{label}</span>
+  return <Pill className={cx(color, className)}>{label}</Pill>
+}
+
+const BANNER = { unpaid: 'bg-unpaid-bg text-unpaid', overdue: 'bg-overdue-bg text-overdue', paid: 'bg-paid-bg text-paid' }
+/** Tinted one-line note (demo notice, payment error, already paid). */
+export function Banner({ tone, alert, className, children }: { tone: keyof typeof BANNER; alert?: boolean; className?: string; children: ReactNode }) {
+  return (
+    <p role={alert ? 'alert' : undefined} className={cx('rounded-inner px-4 py-3 text-center text-sm font-medium', BANNER[tone], className)}>
+      {children}
+    </p>
+  )
 }
 
 const AMOUNT = { sm: 'text-base', md: 'text-xl', lg: 'text-amount', xl: 'text-amount-xl' }
-export function AmountText({ value, size = 'md', className }: { value: number; size?: keyof typeof AMOUNT; className?: string }) {
-  return <span className={cx('font-bold tracking-tight whitespace-nowrap', AMOUNT[size], className)}>{formatAmount(value)}</span>
+export function AmountText({ value, size = 'md', className, 'aria-hidden': hidden }: {
+  value: number; size?: keyof typeof AMOUNT; className?: string; 'aria-hidden'?: boolean
+}) {
+  return <span aria-hidden={hidden} className={cx('font-bold tracking-tight whitespace-nowrap', AMOUNT[size], className)}>{formatAmount(value)}</span>
 }
 
 /** Icon + label + value row (bill details). */
@@ -97,7 +113,7 @@ export function MiniAppBar() {
   return (
     <div className="flex h-11 items-center justify-between px-4">
       <span className="flex items-center gap-1.5 text-sm font-semibold text-ink">
-        <img src="/assets/logo-mark.png" alt="" className="img-soft size-6" />
+        <LogoMark className="size-6" />
         أمبيري
       </span>
       <Link to="/" aria-label="إغلاق التطبيق المصغر"
@@ -123,38 +139,58 @@ export function Header({ title, backTo = '/customer' }: { title: string; backTo?
 }
 
 export function Skeleton({ className }: { className?: string }) {
-  return <div className={cx('animate-pulse rounded-inner bg-line/70', className)} />
+  // The default radius would win over a caller's `rounded-*` in the generated CSS, so add it only when none is given.
+  return <div className={cx('skeleton bg-line/70', !className?.includes('rounded-') && 'rounded-inner', className)} />
 }
 
-export function EmptyState({ icon, title, body }: { icon: ReactNode; title: string; body?: string }) {
+const TONE = { primary: 'bg-primary-50 text-primary', overdue: 'bg-overdue-bg text-overdue' }
+
+/** Icon + title + body card for empty, error and notice screens; `children` go below (e.g. an action). */
+export function EmptyState({ icon, title, body, tone = 'primary', heading, children }: {
+  icon: ReactNode; title: string; body?: string; tone?: keyof typeof TONE; heading?: boolean; children?: ReactNode
+}) {
+  const Title = heading ? 'h1' : 'p'
   return (
     <Card className="flex flex-col items-center gap-3 px-6 py-10 text-center">
-      <span className="grid size-16 place-items-center rounded-full bg-primary-50 text-primary">{icon}</span>
-      <p className="text-base font-bold">{title}</p>
+      <span className={cx('grid size-16 place-items-center rounded-full', TONE[tone])}>{icon}</span>
+      <Title className="text-base font-bold">{title}</Title>
       {body && <p className="text-sm leading-6 text-muted">{body}</p>}
+      {children}
     </Card>
   )
 }
 
 export function ErrorState({ error, onRetry }: { error?: Error; onRetry: () => void }) {
   return (
-    <Card className="flex flex-col items-center gap-3 px-6 py-10 text-center">
-      <span className="grid size-16 place-items-center rounded-full bg-overdue-bg text-overdue"><AlertIcon size={28} /></span>
-      <p className="text-base font-bold">حدث خطأ</p>
+    <EmptyState tone="overdue" icon={<AlertIcon size={28} />} title="حدث خطأ">
       <p role="alert" className="text-sm leading-6 text-muted">
         {errorMessage(error, 'تعذّر تحميل البيانات. تحقّق من الاتصال وحاول مرة أخرى.')}
       </p>
       <Button variant="outline" size="sm" onClick={onRetry}>إعادة المحاولة</Button>
-    </Card>
+    </EmptyState>
   )
 }
+
+const DISMISS_DISTANCE = 80 // px dragged down
+const DISMISS_VELOCITY = 0.5 // px/ms, a quick flick closes regardless of distance
 
 /**
  * Bottom sheet, rendered in a portal. While open the app (#root) is inert, so focus
  * cannot leave the sheet; on close, focus returns to whatever opened it.
+ * Closing (Escape, backdrop, drag down) animates out first, then calls `onClose`.
+ * With `dismissible={false}` none of those close it (e.g. while a payment is running).
  */
-export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+export function Sheet({ title, onClose, dismissible = true, children }: {
+  title: string; onClose: () => void; dismissible?: boolean
+  /** A function receives `close`, which plays the exit animation (for a «إلغاء» button). */
+  children: ReactNode | ((close: () => void) => ReactNode)
+}) {
   const ref = useRef<HTMLDivElement>(null)
+  const drag = useRef<{ y: number; t: number } | null>(null)
+  const [closing, setClosing] = useState(false)
+  const requestClose = useCallback(() => {
+    if (dismissible) setClosing(true)
+  }, [dismissible])
 
   useEffect(() => {
     const root = document.getElementById('root')
@@ -168,19 +204,52 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
   }, [])
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && requestClose()
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
+  }, [requestClose])
+
+  const moveTo = (y: number, transition = 'none') => {
+    if (!ref.current) return
+    ref.current.style.transition = transition
+    ref.current.style.transform = y ? `translateY(${y}px)` : ''
+  }
+
+  function onDragStart(e: PointerEvent) {
+    if (!dismissible || closing || drag.current) return
+    drag.current = { y: e.clientY, t: e.timeStamp }
+    e.currentTarget.setPointerCapture(e.pointerId)
+  }
+  function onDragMove(e: PointerEvent) {
+    if (!drag.current) return
+    const dy = e.clientY - drag.current.y
+    moveTo(dy > 0 ? dy : dy / 4) // upward drag meets resistance
+  }
+  function onDragEnd(e: PointerEvent) {
+    if (!drag.current) return
+    const dy = e.clientY - drag.current.y
+    const velocity = dy / Math.max(1, e.timeStamp - drag.current.t)
+    drag.current = null
+    if (dismissible && (dy > DISMISS_DISTANCE || velocity > DISMISS_VELOCITY)) setClosing(true)
+    else moveTo(0, 'transform 200ms var(--ease-out)')
+  }
 
   return createPortal(
-    <div className="fixed inset-0 z-40 mx-auto flex max-w-[390px] flex-col justify-end">
-      <div className="absolute inset-0 animate-[fade-in_.2s_ease-out] bg-ink/45" onClick={onClose} aria-hidden="true" />
-      <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title}
-        className="relative animate-[sheet-up_.28s_var(--ease-out)] rounded-t-sheet bg-page px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] outline-none">
-        <div className="mx-auto mb-4 h-1.5 w-12 rounded-full bg-line" />
-        <h2 className="mb-4 text-center text-lg font-bold">{title}</h2>
-        {children}
+    <div className="fixed inset-0 z-40 mx-auto flex max-w-app flex-col justify-end">
+      <div aria-hidden="true" onClick={requestClose}
+        className={cx('absolute inset-0 bg-ink/45', closing ? 'animate-[fade-out_200ms_ease-out_forwards]' : 'animate-[fade-in_240ms_ease-out]')} />
+      <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} inert={closing}
+        onAnimationEnd={(e) => closing && e.target === e.currentTarget && onClose()}
+        className={cx(
+          'relative rounded-t-sheet bg-page px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] outline-none',
+          closing ? 'animate-[sheet-down_200ms_var(--ease-out)_forwards]' : 'animate-[sheet-up_320ms_var(--ease-drawer)]',
+        )}>
+        <div className="cursor-grab touch-none pt-3 pb-4 select-none"
+          onPointerDown={onDragStart} onPointerMove={onDragMove} onPointerUp={onDragEnd} onPointerCancel={onDragEnd}>
+          <div className="mx-auto mb-4 h-1.5 w-12 rounded-full bg-line" />
+          <h2 className="text-center text-lg font-bold">{title}</h2>
+        </div>
+        {typeof children === 'function' ? children(requestClose) : children}
       </div>
     </div>,
     document.body,

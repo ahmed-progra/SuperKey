@@ -6,7 +6,7 @@ import { AlertIcon, BellIcon, BillIcon, CalendarIcon, CheckIcon } from '../../sh
 import { Card, EmptyState, ErrorState, Header, Skeleton } from '../../shared/ui'
 import { useAsync } from '../../shared/useAsync'
 
-const TYPE = {
+const NOTIFICATION_STYLE = {
   bill_issued: { icon: BillIcon, cls: 'bg-primary-50 text-primary' },
   due_soon: { icon: CalendarIcon, cls: 'bg-unpaid-bg text-unpaid' },
   reminder: { icon: AlertIcon, cls: 'bg-overdue-bg text-overdue' },
@@ -37,15 +37,15 @@ export default function Notifications() {
         ) : data.length === 0 ? (
           <EmptyState icon={<BellIcon size={28} />} title="لا توجد إشعارات" body="سنخبرك هنا عند صدور فاتورة جديدة أو اقتراب موعد الدفع." />
         ) : (
-          <ul className="flex flex-col gap-3">
+          <ul className="stagger flex flex-col gap-3">
             {data.map((n) => {
               const unread = !n.is_read && !readIds.includes(n.id)
-              const { icon: Icon, cls } = TYPE[n.type]
+              const { icon: Icon, cls } = NOTIFICATION_STYLE[n.type]
               return (
                 <li key={n.id}>
-                  <button type="button" onClick={() => open(n)} className="block w-full rounded-card text-start focus-visible:outline-2 focus-visible:outline-primary">
+                  <button type="button" onClick={() => open(n)} className="pressable block w-full rounded-card text-start">
                     <Card className={`flex gap-3 p-4 ${unread ? 'ring-2 ring-primary-50' : ''}`}>
-                      <span className={`grid size-10 shrink-0 place-items-center rounded-full ${cls}`}><Icon size={19} /></span>
+                      <span className={`grid size-11 shrink-0 place-items-center rounded-full ${cls}`}><Icon size={20} /></span>
                       <div className="min-w-0 flex-1">
                         <p className="flex items-center gap-2 font-bold">
                           {n.title}

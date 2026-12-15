@@ -1,6 +1,6 @@
 # HANDOFF — Amperi customer frontend
 
-_Last updated: 2026-12-15_
+_Last updated: 2026-12-15 (polish pass)_
 
 ## What was built
 
@@ -28,7 +28,7 @@ node src/api/mock.check.ts   # self-check of the mock backend rules
 | `src/api/mock.ts` | Same functions as the client, in memory + localStorage. Enforces the Section 8 rules (see below) |
 | `src/api/mock.check.ts` | Runnable assertions for the mock: overdue, by-code lookup, double pay → 409, family pay, receipts, due_soon once |
 | `src/api/index.ts` | Picks the mock or the client from `VITE_USE_MOCK` |
-| `src/index.css` | Design tokens (`@theme`: colors, radii, shadows, type sizes, easing), 390px frame, keyframes |
+| `src/index.css` | Design tokens (`@theme`: colors, radii, shadows, type sizes, easing, `--container-app`), 390px frame, global `:focus-visible`, motion classes and keyframes (see "Motion" below) |
 | `src/shared/ui.tsx` | Button, Card, StatusPill, AmountText, InfoRow, DetailRow, Header, MiniAppBar, Sheet (portal, inerts `#root`, Escape, focus restore), Skeleton, EmptyState, ErrorState, Toast (persistent live region), Ltr |
 | `src/shared/icons.tsx` | Inline SVG icons (no icon library) |
 | `src/shared/format.ts` | `60,000 د.ع` (thin space), `YYYY/MM/DD`, Iraqi month names, `errorMessage()` |
@@ -38,7 +38,7 @@ node src/api/mock.check.ts   # self-check of the mock backend rules
 | `src/shared/pages.tsx` | Entry `/` (with «إعادة ضبط البيانات» in mock mode only), owner stub, 404 |
 | `src/customer/components/parts.tsx` | BottomNav, HomeHeader, DueHeroCard, CurrentBillCard, BillRow, PaymentsChart, SuccessCheck, GeneratorThumb |
 | `src/customer/pages/*` | Home, Bills, BillDetails, PayConfirm, Receipt, Payments, Family, Notifications |
-| `public/assets/` | `logo-mark.png`, `generator.png`, copied from `design/customer/assets/` |
+| `src/shared/art.tsx` | `LogoMark` and `GeneratorArt`: inline SVG redraws of the board's logo and generator, colored with the `@theme` tokens (crisp at any size). `public/assets/logo-mark.png` is kept only as the favicon. |
 
 ### Run it
 
@@ -76,6 +76,21 @@ Checked on every screen: entry, home, bills plus filter, bill details, pay sheet
 
 Re-checked after the cleanup audit (2026-12-15) with a script that composites real computed colors: **0 text below WCAG AA** on all 9 screens (entry, home, bills, details, pay sheet, receipt, payments, family, notifications), no horizontal scroll, no tap target under 44 px. Pay sheet: `#root` inert while open, focus moves into the dialog, Escape/overlay/«إلغاء»/navigating away never pay. `npm run build`, `npm run lint` (0 warnings), `npx tsc --noEmit`, `node src/api/mock.check.ts` all pass.
 
+## Polish pass (branch `polish`)
+
+Demo script: [`DEMO.md`](DEMO.md) (Arabic + English click path; press «إعادة ضبط البيانات» first).
+
+**Motion** (CSS only, no library; all of it is off under `prefers-reduced-motion`, where screens show their final state at once):
+- Page transitions: the route wrapper in `App.tsx` is keyed by path. Forward (push/replace) enters from the left, back (POP) from the right, 220ms. BottomNav sits outside the wrapper so its `position: fixed` isn't broken by the transform.
+- Sheet (`ui.tsx`): opens with `--ease-drawer` (320ms); Escape, backdrop, «إلغاء» and drag-down (80px or a quick flick) animate out (200ms), then call `onClose`. `dismissible={false}` while paying, and the panel is `inert` while closing, so nothing can pay or close mid-animation.
+- Receipt: disc scales in, check draws (`pathLength`), confetti starts after it and stops.
+- Lists and Home sections rise in with a 35ms stagger, chart bars grow, link cards scale to .97 on press, skeletons shimmer right-to-left, the bell badge pops when the count changes, the hero amount counts up (350ms; screen readers get the final amount).
+- Motion classes live in `@layer components` so Tailwind utilities still win on the same element.
+
+**Also in this pass:** `EmptyState` now backs `ErrorState` and the owner/404 notice; new `Banner` and `Pill`; «رمز الفاتورة» used everywhere for the bill code; no em dashes in UI copy; icon circles normalized (32/16, 44/20, 64/28); Skeleton no longer overrides a caller's `rounded-*`.
+
+**Bundle (vite build):** before JS 303.54 kB (gzip 94.19), CSS 27.76 kB (gzip 6.06); after JS 306.57 kB (gzip 95.36), CSS 32.14 kB (gzip 6.94). `generator.png` is removed from `public/`.
+
 ## Design deviations (deliberate)
 
 1. **Balance card replaced** by «المستحق هذا الشهر» (amount + due date). We have no wallet balance in the API.
@@ -85,7 +100,7 @@ Re-checked after the cleanup audit (2026-12-15) with a script that composites re
 5. **Bill details** has 5 info rows (adds نوع الخط and رقم الفاتورة) and a «فاتورة {month} · {subscriber}» subtitle.
 6. **Receipt** shows `receipt_no` from the API (`RCP-000017`), not the board's `#AM-…` format, plus a rows card with the transaction number, line type, method and time.
 7. **Mini-app bar** (logo, «أمبيري», close → `/`) sits above every screen, per the README rule "every screen sits under a simple mini-app header". The board doesn't show one.
-8. **Image treatment:** both assets ship with a flat off-white background and are small (180×112 and 132×136). Edges are faded with a CSS mask, and display sizes are kept small to limit blur. **Higher-resolution transparent PNGs would noticeably improve the entry screen and bill details.**
+8. **Brand art is redrawn as SVG** (`src/shared/art.tsx`), a simplified version of the board's logo and generator. The old PNGs and the CSS edge-fade mask are gone.
 9. **Three color tokens darkened for WCAG AA 4.5:1** (same hue, lightness only). **Teammate 2: use these values on the owner side too.**
    | Token | Old | New | Contrast old → new |
    |---|---|---|---|
@@ -99,7 +114,6 @@ Re-checked after the cleanup audit (2026-12-15) with a script that composites re
 - **Owner interface:** only the stub route exists (a teammate's work).
 - **Backend:** not built. The client is written to the README contract but untested against a real server; run it once with `VITE_USE_MOCK=false` when the backend is up.
 - **`frontend/_to_delete/`**: the Vite starter leftovers and old screenshots. A hook blocks `rm` here, so delete it yourself (PowerShell, from `Ambeer`): `Remove-Item -Recurse -Force .\frontend\_to_delete`. Nothing imports it and it is gitignored.
-- **Images are too small for phones** (measured): `generator.png` is 180×112 but shown at 267 css px wide on `/` (×1.5 upscale, ×4.4 on a 3x phone) and 206 px on bill details (×3.4 on a 3x phone); `logo-mark.png` is 132×136 shown at 96 px on `/` (×2.2 on a 3x phone). They look soft. Needed: transparent PNGs at least **810 px wide** (generator) and **288 px** (logo), same file names in `frontend/public/assets/`; no code change.
 - **GitHub:** pushed to `main` (see "Push" below).
 - **`Ambeer/.playwright-mcp/`** holds verification screenshots; it is gitignored.
 - **Fonts:** IBM Plex Sans Arabic loads from Google Fonts, so offline demos fall back to the system font.

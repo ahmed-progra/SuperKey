@@ -8,7 +8,7 @@
   --color-card: #FFFFFF;
   --color-line: #ECE9E2;
   --color-ink: #1D2A24;
-  --color-muted: #6B726E;   /* was #6E7772: darkened for WCAG AA (4.52 on page, 4.93 on card) */
+  --color-muted: #6B726E;
 
   --color-primary: #35554A;
   --color-primary-600: #3E6F4C;
@@ -18,8 +18,8 @@
   --color-on-primary: #FDFCF9;
 
   --color-paid: #2F6B45;     --color-paid-bg: #E3EFE1;
-  --color-unpaid: #936511;   --color-unpaid-bg: #FBF0DC;   /* was #9A6A12 → 4.53:1 */
-  --color-overdue: #B94137;  --color-overdue-bg: #FBE6E3;   /* was #C2443A → 4.52:1 */
+  --color-unpaid: #936511;   --color-unpaid-bg: #FBF0DC;
+  --color-overdue: #B94137;  --color-overdue-bg: #FBE6E3;
 
   --radius-card: 20px;
   --radius-inner: 14px;
@@ -34,32 +34,75 @@
   --text-amount-xl: 2.25rem;
   --text-display: 2.5rem;
 
+  --container-app: 390px;
+
   --ease-out: cubic-bezier(.23, 1, .32, 1);
+  --ease-drawer: cubic-bezier(.32, .72, 0, 1);
+  /* Small overshoot, used only for the bell badge pop. */
+  --ease-spring: linear(0, .42 10%, .82 22%, 1.04 34%, 1.07 44%, 1.02 60%, 1);
 }
 
 html { background: var(--color-page); color: var(--color-ink); }
 body { margin: 0; font-family: var(--font-sans); -webkit-tap-highlight-color: transparent; }
-#root { max-width: 390px; margin-inline: auto; min-height: 100dvh; background: var(--color-page); }
+#root { max-width: var(--container-app); margin-inline: auto; min-height: 100dvh; background: var(--color-page); }
 
-@keyframes confetti-pop {
-  0% { opacity: 0; transform: translate(0, 0) rotate(0) scale(.4); }
-  30% { opacity: 1; }
-  100% { opacity: 1; transform: translate(var(--dx), var(--dy)) rotate(var(--r)) scale(1); }
+@layer base {
+  :focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 }
-@keyframes check-in {
-  from { transform: scale(.9); opacity: 0; }
-  to { transform: scale(1); opacity: 1; }
+
+/* In the components layer so Tailwind utilities on the same element still win. */
+@layer components {
+  /* RTL: going forward, the new screen comes in from the left; going back, from the right. */
+  @keyframes page-forward { from { opacity: 0; transform: translateX(-16px); } }
+  @keyframes page-back { from { opacity: 0; transform: translateX(16px); } }
+  .page-forward { animation: page-forward 220ms var(--ease-out); }
+  .page-back { animation: page-back 220ms var(--ease-out); }
+
+  @keyframes sheet-up { from { transform: translateY(100%); } }
+  @keyframes sheet-down { to { transform: translateY(100%); } }
+  @keyframes fade-in { from { opacity: 0; } }
+  @keyframes fade-out { to { opacity: 0; } }
+
+  @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+  .stagger > * { animation: rise 260ms var(--ease-out) both; }
+  .stagger > :nth-child(2) { animation-delay: 35ms; }
+  .stagger > :nth-child(3) { animation-delay: 70ms; }
+  .stagger > :nth-child(4) { animation-delay: 105ms; }
+  .stagger > :nth-child(n + 5) { animation-delay: 140ms; }
+
+  @keyframes bar-grow { from { transform: scaleY(.15); } }
+  .bar-grow { transform-origin: bottom; animation: bar-grow 320ms var(--ease-out) both; }
+
+  .pressable { transition: transform 150ms var(--ease-out); }
+  .pressable:active { transform: scale(.97); }
+
+  @keyframes badge-pop { from { opacity: 0; transform: scale(.5); } }
+  .badge-pop { animation: badge-pop 280ms var(--ease-spring) both; }
+
+  /* Loading sweep runs right-to-left, the reading direction. */
+  @keyframes shimmer { from { transform: translateX(100%); } to { transform: translateX(-100%); } }
+  .skeleton { position: relative; overflow: hidden; }
+  .skeleton::after {
+    content: ""; position: absolute; inset: 0;
+    background: linear-gradient(90deg, transparent, rgb(255 255 255 / .55), transparent);
+    animation: shimmer 1.2s ease-in-out infinite;
+  }
+
+  @keyframes check-in { from { opacity: 0; transform: scale(.85); } }
+  @keyframes check-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+  .check-draw path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: check-draw 300ms var(--ease-out) 180ms forwards; }
+
+  @keyframes confetti-pop {
+    from { opacity: 0; transform: translate(0, 0) rotate(0) scale(.4); }
+    30% { opacity: 1; }
+    to { opacity: 1; transform: translate(var(--dx), var(--dy)) rotate(var(--r)) scale(1); }
+  }
 }
-@keyframes sheet-up { from { transform: translateY(100%); } to { transform: translateY(0); } }
-@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; }
-}
-
-/* The design assets ship with a flat off-white background: fade their edges into whatever sits behind. */
-.img-soft {
-  mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent),
-              linear-gradient(to bottom, transparent, #000 10%, #000 90%, transparent);
-  mask-composite: intersect;
+  *, *::before, *::after {
+    animation-duration: 1ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+  .skeleton::after { display: none; }
 }

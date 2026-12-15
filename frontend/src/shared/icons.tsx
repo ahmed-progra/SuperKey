@@ -26,7 +26,7 @@ export const CableIcon = (p: P) => <Svg {...p}><path d="M7 3v4M11 3v4M5 7h8v4a4 
 export const CalendarIcon = (p: P) => <Svg {...p}><rect x="3.5" y="5" width="17" height="15.5" rx="2.5" /><path d="M3.5 10h17M8 3v4M16 3v4" /></Svg>
 export const HashIcon = (p: P) => <Svg {...p}><path d="M5 9h15M4 15h15M10 3 8 21M16 3l-2 18" /></Svg>
 export const ShareIcon = (p: P) => <Svg {...p}><circle cx="18" cy="5.5" r="2.5" /><circle cx="6" cy="12" r="2.5" /><circle cx="18" cy="18.5" r="2.5" /><path d="m8.2 10.8 7.6-4.1M8.2 13.2l7.6 4.1" /></Svg>
-export const CheckIcon = (p: P) => <Svg {...p}><path d="m5 12.5 4.5 4.5L19 7.5" /></Svg>
+export const CheckIcon = (p: P) => <Svg {...p}><path pathLength={1} d="m5 12.5 4.5 4.5L19 7.5" /></Svg>
 export const CloseIcon = (p: P) => <Svg {...p}><path d="M6 6l12 12M18 6 6 18" /></Svg>
 export const AlertIcon = (p: P) => <Svg {...p}><circle cx="12" cy="12" r="9" /><path d="M12 7.5v5.5M12 16.5v.01" /></Svg>
 export const SearchIcon = (p: P) => <Svg {...p}><circle cx="11" cy="11" r="6.5" /><path d="m20 20-4.2-4.2" /></Svg>

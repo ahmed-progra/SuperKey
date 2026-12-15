@@ -1,9 +1,10 @@
-import type { CSSProperties, ReactNode } from 'react'
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import type { Bill } from '../../api'
 import { formatAmount, formatDate, formatMonth } from '../../shared/format'
 import { BellIcon, BillIcon, BoltIcon, CheckIcon, FamilyIcon, HistoryIcon, HomeIcon } from '../../shared/icons'
-import { AmountText, Button, Card, StatusPill } from '../../shared/ui'
+import { GeneratorArt } from '../../shared/art'
+import { AmountText, Button, Card, Pill, StatusPill } from '../../shared/ui'
 
 const TABS = [
   { to: '/customer', label: 'الرئيسية', icon: HomeIcon },
@@ -15,7 +16,7 @@ const TABS = [
 export function BottomNav() {
   return (
     <nav aria-label="التنقل الرئيسي"
-      className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-[390px] rounded-t-card bg-card pb-[env(safe-area-inset-bottom)] shadow-nav">
+      className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-app rounded-t-card bg-card pb-[env(safe-area-inset-bottom)] shadow-nav">
       <ul className="grid grid-cols-4">
         {TABS.map(({ to, label, icon: Icon }) => (
           <li key={to}>
@@ -52,12 +53,41 @@ export function HomeHeader({ name, unread }: { name: string; unread: number }) {
         className="relative ms-auto grid size-11 place-items-center rounded-full bg-card text-ink shadow-soft">
         <BellIcon />
         {unread > 0 && (
-          <span className="absolute -top-0.5 -end-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-overdue px-1 text-xs font-bold text-on-primary ring-2 ring-page">
+          <span key={unread} className="badge-pop absolute -top-0.5 -end-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-overdue px-1 text-xs font-bold text-on-primary ring-2 ring-page">
             {unread > 9 ? '9+' : unread}
           </span>
         )}
       </Link>
     </header>
+  )
+}
+
+const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+/** Counts from 0 up to `target` with an ease-out curve; instant under reduced motion. */
+function useCountUp(target: number, ms = 350) {
+  const reduce = reducedMotion()
+  const [value, setValue] = useState(0)
+  useEffect(() => {
+    if (reduce) return
+    const start = performance.now()
+    let frame = requestAnimationFrame(function tick(now) {
+      const t = Math.min(1, (now - start) / ms)
+      setValue(Math.round(target * (1 - (1 - t) ** 3)))
+      if (t < 1) frame = requestAnimationFrame(tick)
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [target, ms, reduce])
+  return reduce ? target : value
+}
+
+function CountUpAmount({ value }: { value: number }) {
+  const shown = useCountUp(value)
+  return (
+    <>
+      <AmountText value={shown} size="lg" className="mt-1 block tabular-nums" aria-hidden />
+      <span className="sr-only">{formatAmount(value)}</span>
+    </>
   )
 }
 
@@ -72,7 +102,7 @@ export function DueHeroCard({ bill }: { bill?: Bill }) {
         <div>
           <p className="text-sm">المستحق هذا الشهر</p>
           {due ? (
-            <AmountText value={bill.total} size="lg" className="mt-1 block" />
+            <CountUpAmount value={bill.total} />
           ) : (
             <p className="mt-2 text-lg font-bold">{bill ? 'لا يوجد مبلغ مستحق' : 'لا توجد فاتورة لهذا الشهر بعد'}</p>
           )}
@@ -95,7 +125,7 @@ export function DueHeroCard({ bill }: { bill?: Bill }) {
 export function GeneratorThumb({ className }: { className: string }) {
   return (
     <div className={`grid shrink-0 place-items-center overflow-hidden rounded-inner bg-page ${className}`}>
-      <img src="/assets/generator.png" alt="" className="img-soft w-[88%] object-contain" />
+      <GeneratorArt className="w-[88%]" />
     </div>
   )
 }
@@ -130,7 +160,7 @@ export function CurrentBillCard({ bill }: { bill: Bill }) {
 /** Bills list row. */
 export function BillRow({ bill }: { bill: Bill }) {
   return (
-    <Link to={`/customer/bills/${bill.id}`} className="block rounded-card focus-visible:outline-2 focus-visible:outline-primary">
+    <Link to={`/customer/bills/${bill.id}`} className="pressable block rounded-card">
       <Card className="flex items-center gap-3 p-3">
         <GeneratorThumb className="size-16" />
         <div className="min-w-0 flex-1">
@@ -152,10 +182,8 @@ export function PaymentsChart({ bills }: { bills: Bill[] }) {
   return (
     <Card className="p-4">
       <div className="mb-4 flex items-center justify-between">
-        <h2 className="font-bold">إحصائيات الدفع</h2>
-        <span className="rounded-full bg-primary-50 px-3 py-1 text-xs font-semibold text-paid">
-          {paidCount} من {last.length} مدفوعة
-        </span>
+        <h2 className="text-lg font-bold">إحصائيات الدفع</h2>
+        <Pill className="bg-primary-50 text-paid">{paidCount} من {last.length} مدفوعة</Pill>
       </div>
       <div className="flex h-32 items-end justify-between gap-2" role="img"
         aria-label={`آخر ${last.length} فواتير: ${paidCount} مدفوعة`}>
@@ -165,8 +193,8 @@ export function PaymentsChart({ bills }: { bills: Bill[] }) {
           return (
             <div key={b.id} className="flex h-full flex-1 flex-col items-center justify-end gap-1.5">
               <div
-                className={`w-full max-w-7 rounded-t-bar ${!paid ? 'bg-primary-50' : latest ? 'bg-bolt' : 'bg-primary-600'}`}
-                style={{ height: `${Math.max(12, (b.total / max) * 100)}%` }}
+                className={`bar-grow w-full max-w-7 rounded-t-bar ${!paid ? 'bg-primary-50' : latest ? 'bg-bolt' : 'bg-primary-600'}`}
+                style={{ height: `${Math.max(12, (b.total / max) * 100)}%`, animationDelay: `${120 + i * 35}ms` }}
                 title={`${formatMonth(b.month)}: ${formatAmount(b.total)}`}
               />
               <span className="text-xs text-muted">{Number(b.month.slice(5))}</span>
@@ -195,18 +223,18 @@ const CONFETTI = [
   { dx: '102px', dy: '34px', r: '45deg', c: 'bg-primary' },
 ]
 
-/** Receipt success mark with CSS-only confetti. */
+/** Receipt success mark: the disc scales in, the check draws, then CSS-only confetti. */
 export function SuccessCheck() {
   return (
     <div className="relative mx-auto grid size-40 place-items-center" aria-hidden="true">
       {CONFETTI.map((p, i) => (
         <i key={i}
-          className={`absolute h-2.5 w-1 rounded-full opacity-0 animate-[confetti-pop_.7s_var(--ease-out)_forwards] ${p.c}`}
-          style={{ '--dx': p.dx, '--dy': p.dy, '--r': p.r, animationDelay: `${120 + i * 25}ms` } as CSSProperties} />
+          className={`absolute h-2.5 w-1 rounded-full opacity-0 animate-[confetti-pop_340ms_var(--ease-out)_forwards] ${p.c}`}
+          style={{ '--dx': p.dx, '--dy': p.dy, '--r': p.r, animationDelay: `${300 + i * 15}ms` } as CSSProperties} />
       ))}
       <span className="grid size-28 place-items-center rounded-full bg-primary-50">
-        <span className="grid size-20 animate-[check-in_.3s_var(--ease-out)] place-items-center rounded-full bg-primary-600 text-on-primary shadow-check">
-          <CheckIcon size={40} strokeWidth={2.6} />
+        <span className="grid size-20 animate-[check-in_300ms_var(--ease-out)] place-items-center rounded-full bg-primary-600 text-on-primary shadow-check">
+          <CheckIcon size={40} strokeWidth={2.6} className="check-draw" />
         </span>
       </span>
     </div>

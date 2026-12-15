@@ -18,7 +18,7 @@ export default function Home() {
   const unread = notifications.filter((n) => !n.is_read).length
 
   return (
-    <div className="flex flex-col gap-6 px-5">
+    <div className="stagger flex flex-col gap-6 px-5">
       <div>
         <HomeHeader name={profile.name} unread={unread} />
         <DueHeroCard bill={current} />
