@@ -40,7 +40,7 @@ export default function Family() {
       <Card className="p-4">
         <form onSubmit={search} className="flex flex-col gap-3">
           <label htmlFor="bill-code" className="text-sm font-semibold">رمز الفاتورة</label>
-          <input id="bill-code" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())}
+          <input id="bill-code" name="bill_code" spellCheck={false} value={code} onChange={(e) => setCode(e.target.value.toUpperCase())}
             placeholder="AMP-0000" dir="ltr" autoComplete="off" autoCapitalize="characters" inputMode="text"
             aria-invalid={Boolean(error)} aria-describedby={error ? 'code-error' : undefined}
             className="min-h-12 rounded-full bg-page px-5 text-center text-lg font-semibold tracking-wider ring-1 ring-line outline-none placeholder:text-muted focus:ring-2 focus:ring-primary" />

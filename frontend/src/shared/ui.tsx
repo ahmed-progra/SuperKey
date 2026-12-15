@@ -81,7 +81,7 @@ const AMOUNT = { sm: 'text-base', md: 'text-xl', lg: 'text-amount', xl: 'text-am
 export function AmountText({ value, size = 'md', className, 'aria-hidden': hidden }: {
   value: number; size?: keyof typeof AMOUNT; className?: string; 'aria-hidden'?: boolean
 }) {
-  return <span aria-hidden={hidden} className={cx('font-bold tracking-tight whitespace-nowrap', AMOUNT[size], className)}>{formatAmount(value)}</span>
+  return <span aria-hidden={hidden} className={cx('font-bold tracking-tight whitespace-nowrap tabular-nums', AMOUNT[size], className)}>{formatAmount(value)}</span>
 }
 
 /** Icon + label + value row (bill details). */
@@ -106,7 +106,7 @@ export function DetailRow({ label, children, last }: { label: string; children: 
 }
 
 /** Left-to-right island for codes like AMP-1002 inside Arabic text. */
-export const Ltr = ({ children }: { children: ReactNode }) => <bdi dir="ltr">{children}</bdi>
+export const Ltr = ({ children }: { children: ReactNode }) => <bdi dir="ltr" translate="no">{children}</bdi>
 
 /** The SuperQi mini-app bar (README: back, «أمبيري», close). Close returns to the entry screen. */
 export function MiniAppBar() {
@@ -248,7 +248,7 @@ export function Sheet({ title, onClose, dismissible = true, children }: {
   }
 
   return createPortal(
-    <div className="fixed inset-0 z-40 mx-auto flex max-w-app flex-col justify-end">
+    <div className="fixed inset-0 z-40 mx-auto flex max-w-app flex-col justify-end overscroll-contain">
       <div aria-hidden="true" onClick={requestClose}
         className={cx('absolute inset-0 bg-ink/45', closing ? 'animate-[fade-out_200ms_ease-out_forwards]' : 'animate-[fade-in_240ms_ease-out]')} />
       <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} inert={closing}

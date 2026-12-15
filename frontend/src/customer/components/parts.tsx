@@ -92,7 +92,7 @@ function CountUpAmount({ value }: { value: number }) {
   const shown = useCountUp(value)
   return (
     <>
-      <AmountText value={shown} size="lg" className="mt-1 block tabular-nums" aria-hidden />
+      <AmountText value={shown} size="lg" className="mt-1 block" aria-hidden />
       <span className="sr-only">{formatAmount(value)}</span>
     </>
   )

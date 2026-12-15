@@ -12,7 +12,7 @@ function resetDemo() {
 /** Entry `/`: the board's welcome screen. */
 export function Entry() {
   return (
-    <main className="flex min-h-[calc(100dvh-44px)] flex-col px-6 pb-8">
+    <div className="flex min-h-[calc(100dvh-44px)] flex-col px-6 pb-8">
       <div className="flex flex-1 flex-col items-center pt-6 text-center">
         <span className="grid size-24 place-items-center rounded-card bg-card shadow-soft"><LogoMark className="size-16" /></span>
         <h1 className="mt-3 text-display leading-tight font-bold text-primary">أمبيري</h1>
@@ -33,17 +33,17 @@ export function Entry() {
           </Button>
         )}
       </div>
-    </main>
+    </div>
   )
 }
 
 function Notice({ title, body }: { title: string; body: string }) {
   return (
-    <main className="px-5 pt-16">
+    <div className="px-5 pt-16">
       <EmptyState heading icon={<LogoMark className="size-10" />} title={title} body={body}>
         <Button to="/" variant="outline" size="sm">العودة للبداية</Button>
       </EmptyState>
-    </main>
+    </div>
   )
 }
 

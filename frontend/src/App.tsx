@@ -27,7 +27,7 @@ export default function App() {
     <>
       <MiniAppBar />
       {/* Keyed by path so every screen replays its entrance. The nav stays outside: a transform would break its position:fixed. */}
-      <div key={pathname} className={`${transition} ${withNav ? 'pb-28' : ''}`}>
+      <main key={pathname} className={`${transition} ${withNav ? 'pb-28' : ''}`}>
         <Routes>
           <Route path="/" element={<Entry />} />
           <Route path="/customer">
@@ -44,7 +44,7 @@ export default function App() {
           <Route path="/owner/*" element={<OwnerStub />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
-      </div>
+      </main>
       {withNav && <BottomNav />}
     </>
   )
