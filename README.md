@@ -407,6 +407,19 @@ VITE_USE_MOCK=false                # true = use src/api/mock.ts, no backend need
 
 The backend must allow CORS from `http://localhost:5173`.
 
+### Run the customer frontend
+
+```bash
+cd frontend
+npm install
+npm run dev                        # http://localhost:5173  → «أنا مشترك» opens /customer
+```
+
+- **Mock (default):** `frontend/.env` ships with `VITE_USE_MOCK=true`. No backend needed; data lives in the browser (localStorage key `amperi-mock-v1`).
+- **Real backend:** create `frontend/.env.local` (gitignored) with `VITE_USE_MOCK=false` and `VITE_API_URL=http://localhost:8000`, then restart `npm run dev`. If the server is down, every screen shows an Arabic error with «إعادة المحاولة».
+- **Reset demo data:** in mock mode the entry screen `/` shows «إعادة ضبط البيانات», which restores the Section 10 seed. It is hidden in real mode.
+- Checks: `npm run build`, `npm run lint`, `npx tsc --noEmit`, `node src/api/mock.check.ts`.
+
 ---
 
 ## 12. Business plan

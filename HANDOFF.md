@@ -40,6 +40,14 @@ node src/api/mock.check.ts   # self-check of the mock backend rules
 | `src/customer/pages/*` | Home, Bills, BillDetails, PayConfirm, Receipt, Payments, Family, Notifications |
 | `public/assets/` | `logo-mark.png`, `generator.png`, copied from `design/customer/assets/` |
 
+### Run it
+
+```bash
+cd frontend && npm install && npm run dev     # http://localhost:5173 (mock by default)
+```
+
+Real backend: put `VITE_USE_MOCK=false` and `VITE_API_URL=http://localhost:8000` in `frontend/.env.local` (gitignored) and restart `npm run dev`. The backend (Teammate 3) is not in this repo yet; when it lands, run the contract check in README Section 9 against it before trusting the client.
+
 ### Routes
 
 `/` entry · `/customer` home · `/customer/bills` · `/customer/bills/:id` · `/customer/pay/:billId` · `/customer/receipts/:id` · `/customer/payments` · `/customer/family` · `/customer/notifications` · `/owner/*` = stub «واجهة صاحب المولدة — قيد التطوير» · `*` = «الصفحة غير موجودة».
@@ -63,6 +71,8 @@ node src/api/mock.check.ts   # self-check of the mock backend rules
 ## Verification (390 × 844, Chromium via Playwright)
 
 Checked on every screen: entry, home, bills plus filter, bill details, pay sheet, receipt (own and family), payments, family search, notifications, error state, owner stub, 404. No horizontal scroll, no clipped Arabic text, RTL order correct, nav hidden on details, pay, receipt and notifications. No app console errors.
+
+**Real-API readiness (no backend running, `VITE_USE_MOCK=false`):** every customer screen (home, bills, details, pay, receipt, payments, notifications) shows «حدث خطأ» + «تعذّر تحميل البيانات…» + «إعادة المحاولة»; family search shows «تعذّر البحث الآن…». No blank page, no unhandled promise; the only console errors are the expected `ERR_CONNECTION_REFUSED` (twice per request in dev because of React StrictMode). The reset link is hidden in real mode. `fetch` throwing is mapped to `ApiError('SERVER_ERROR')` in `client.ts`.
 
 Re-checked after the cleanup audit (2026-12-15) with a script that composites real computed colors: **0 text below WCAG AA** on all 9 screens (entry, home, bills, details, pay sheet, receipt, payments, family, notifications), no horizontal scroll, no tap target under 44 px. Pay sheet: `#root` inert while open, focus moves into the dialog, Escape/overlay/«إلغاء»/navigating away never pay. `npm run build`, `npm run lint` (0 warnings), `npx tsc --noEmit`, `node src/api/mock.check.ts` all pass.
 
@@ -88,9 +98,24 @@ Re-checked after the cleanup audit (2026-12-15) with a script that composites re
 
 - **Owner interface:** only the stub route exists (a teammate's work).
 - **Backend:** not built. The client is written to the README contract but untested against a real server; run it once with `VITE_USE_MOCK=false` when the backend is up.
-- **`frontend/_to_delete/`**: the Vite starter leftovers and old screenshots (a hook blocked `rm`). Nothing imports them and the folder is gitignored; delete it by hand.
+- **`frontend/_to_delete/`**: the Vite starter leftovers and old screenshots. A hook blocks `rm` here, so delete it yourself (PowerShell, from `Ambeer`): `Remove-Item -Recurse -Force .\frontend\_to_delete`. Nothing imports it and it is gitignored.
+- **Images are too small for phones** (measured): `generator.png` is 180×112 but shown at 267 css px wide on `/` (×1.5 upscale, ×4.4 on a 3x phone) and 206 px on bill details (×3.4 on a 3x phone); `logo-mark.png` is 132×136 shown at 96 px on `/` (×2.2 on a 3x phone). They look soft. Needed: transparent PNGs at least **810 px wide** (generator) and **288 px** (logo), same file names in `frontend/public/assets/`; no code change.
+- **GitHub push not done:** `gh` is not logged in. Run `gh auth login`, then push (see "Push" below).
 - **`Ambeer/.playwright-mcp/`** holds verification screenshots; it is gitignored.
 - **Fonts:** IBM Plex Sans Arabic loads from Google Fonts, so offline demos fall back to the system font.
 - **Git:** `Ambeer/` is its own repo (branch `main`). The Desktop-level repo was not used.
 - **Demo reset:** the «إعادة ضبط البيانات» link on `/` clears `amperi-mock-v1` and reloads; hidden when `VITE_USE_MOCK=false`. `frontend/.env.example` documents both variables.
 - **README:** "Contract notes" added under Section 9 (Baghdad local datetimes without Z or with +03:00; notification body dates `YYYY/MM/DD`).
+
+## Push
+
+The GitHub repo is on the owner's account ("Super key", probably `Super-key`). Not pushed yet because `gh` was not logged in. After `gh auth login`:
+
+```powershell
+gh repo list --limit 100            # find the exact owner/Super-key name
+git remote add origin https://github.com/<owner>/Super-key.git
+git fetch origin
+git ls-remote --heads origin        # empty → push main; has branches → push a new branch
+git push -u origin main             # only if the remote is empty
+git push -u origin main:customer-frontend   # if the remote already has content (never force)
+```
