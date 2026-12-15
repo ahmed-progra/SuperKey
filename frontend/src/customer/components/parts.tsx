@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import type { Bill } from '../../api'
 import { formatAmount, formatDate, formatMonth } from '../../shared/format'
@@ -71,28 +71,33 @@ export function HomeHeader({ name, unread }: { name: string; unread: number }) {
 
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-/** Counts from 0 up to `target` with an ease-out curve; instant under reduced motion. */
-function useCountUp(target: number, ms = 350) {
-  const reduce = reducedMotion()
-  const [value, setValue] = useState(0)
-  useEffect(() => {
-    if (reduce) return
+const COUNT_UP_MS = 350
+
+/**
+ * Hero amount counting up from 0 with an ease-out curve; instant under reduced motion.
+ * Frames write the text straight to the DOM (no re-render per frame), like Magic UI's NumberTicker.
+ * Screen readers get the final amount once, from the sr-only copy.
+ */
+function CountUpAmount({ value }: { value: number }) {
+  const ref = useRef<HTMLSpanElement>(null)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el || reducedMotion()) return
+    el.textContent = formatAmount(0) // before the first paint, so the final value never flashes
     const start = performance.now()
     let frame = requestAnimationFrame(function tick(now) {
-      const t = Math.min(1, (now - start) / ms)
-      setValue(Math.round(target * (1 - (1 - t) ** 3)))
+      const t = Math.min(1, (now - start) / COUNT_UP_MS)
+      el.textContent = formatAmount(Math.round(value * (1 - (1 - t) ** 3)))
       if (t < 1) frame = requestAnimationFrame(tick)
     })
-    return () => cancelAnimationFrame(frame)
-  }, [target, ms, reduce])
-  return reduce ? target : value
-}
-
-function CountUpAmount({ value }: { value: number }) {
-  const shown = useCountUp(value)
+    return () => {
+      cancelAnimationFrame(frame)
+      el.textContent = formatAmount(value)
+    }
+  }, [value])
   return (
     <>
-      <AmountText value={shown} size="lg" className="mt-1 block" aria-hidden />
+      <AmountText ref={ref} value={value} size="lg" className="mt-1 block" aria-hidden />
       <span className="sr-only">{formatAmount(value)}</span>
     </>
   )

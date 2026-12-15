@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ButtonHTMLAttributes, type PointerEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ButtonHTMLAttributes, type PointerEvent, type ReactNode, type Ref } from 'react'
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import type { Bill } from '../api'
@@ -78,10 +78,10 @@ export function Banner({ tone, alert, className, children }: { tone: keyof typeo
 }
 
 const AMOUNT = { sm: 'text-base', md: 'text-xl', lg: 'text-amount', xl: 'text-amount-xl' }
-export function AmountText({ value, size = 'md', className, 'aria-hidden': hidden }: {
-  value: number; size?: keyof typeof AMOUNT; className?: string; 'aria-hidden'?: boolean
+export function AmountText({ value, size = 'md', className, 'aria-hidden': hidden, ref }: {
+  value: number; size?: keyof typeof AMOUNT; className?: string; 'aria-hidden'?: boolean; ref?: Ref<HTMLSpanElement>
 }) {
-  return <span aria-hidden={hidden} className={cx('font-bold tracking-tight whitespace-nowrap tabular-nums', AMOUNT[size], className)}>{formatAmount(value)}</span>
+  return <span ref={ref} aria-hidden={hidden} className={cx('font-bold tracking-tight whitespace-nowrap tabular-nums', AMOUNT[size], className)}>{formatAmount(value)}</span>
 }
 
 /** Icon + label + value row (bill details). */
