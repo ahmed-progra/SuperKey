@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { api, ApiError, type Bill } from '../../api'
+import { errorMessage } from '../../shared/format'
 import { formatDate, formatMonth } from '../../shared/format'
 import { FamilyIcon, SearchIcon } from '../../shared/icons'
 import { AmountText, Button, Card, Ltr, Skeleton, StatusPill } from '../../shared/ui'
@@ -24,7 +25,7 @@ export default function Family() {
     } catch (err) {
       setError(err instanceof ApiError && err.code === 'NOT_FOUND'
         ? 'لم نجد فاتورة بهذا الرمز. تأكّد منه وحاول مرة أخرى.'
-        : 'تعذّر البحث الآن. تحقّق من الاتصال وحاول مرة أخرى.')
+        : errorMessage(err, 'تعذّر البحث الآن. تحقّق من الاتصال وحاول مرة أخرى.'))
     } finally {
       setLoading(false)
     }
@@ -41,9 +42,9 @@ export default function Family() {
         <form onSubmit={search} className="flex flex-col gap-3">
           <label htmlFor="bill-code" className="text-sm font-semibold">رمز الفاتورة</label>
           <input id="bill-code" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())}
-            placeholder="AMP-1002" dir="ltr" autoComplete="off" autoCapitalize="characters" inputMode="text"
+            placeholder="AMP-0000" dir="ltr" autoComplete="off" autoCapitalize="characters" inputMode="text"
             aria-invalid={Boolean(error)} aria-describedby={error ? 'code-error' : undefined}
-            className="min-h-12 rounded-full bg-page px-5 text-center text-lg font-semibold tracking-wider ring-1 ring-line outline-none placeholder:text-muted/50 focus:ring-2 focus:ring-primary" />
+            className="min-h-12 rounded-full bg-page px-5 text-center text-lg font-semibold tracking-wider ring-1 ring-line outline-none placeholder:text-muted focus:ring-2 focus:ring-primary" />
           {error && <p id="code-error" role="alert" className="text-center text-sm text-overdue">{error}</p>}
           <Button type="submit" loading={loading} icon={<SearchIcon size={18} />} className="w-full">بحث عن الفاتورة</Button>
         </form>
@@ -80,7 +81,7 @@ export default function Family() {
       {!bill && !loading && !error && (
         <div className="flex flex-col items-center gap-2 px-6 pt-4 text-center text-sm text-muted">
           <span className="grid size-14 place-items-center rounded-full bg-primary-50 text-primary"><FamilyIcon size={26} /></span>
-          ستجد الرمز على فاتورة المشترك، مثل <Ltr>AMP-1002</Ltr>
+          الرمز مكتوب على فاتورة المشترك ويبدأ بـ <Ltr>AMP-</Ltr>
         </div>
       )}
     </div>

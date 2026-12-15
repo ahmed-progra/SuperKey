@@ -10,6 +10,8 @@ export function useAsync<T>(fn: () => Promise<T>, key: string | number = '') {
   const [result, setResult] = useState<{ for: string; data?: T; error?: Error }>()
   const current = `${key}#${tick}`
 
+  // `fn` is a fresh closure every render, so it is deliberately not a dependency:
+  // `current` (key + reload tick) is what decides when to refetch.
   useEffect(() => {
     let alive = true
     fn().then(
@@ -19,11 +21,10 @@ export function useAsync<T>(fn: () => Promise<T>, key: string | number = '') {
     return () => {
       alive = false
     }
-    // fn is recreated each render; `current` (key + reload tick) is the real trigger.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- see comment above: `fn` is intentionally excluded
   }, [current])
 
   const fresh = result?.for === current ? result : undefined
   const reload = useCallback(() => setTick((t) => t + 1), [])
-  return { data: fresh?.data, error: fresh?.error, loading: !fresh, reload }
+  return { data: fresh?.data, error: fresh?.error, reload }
 }

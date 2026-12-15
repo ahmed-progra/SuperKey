@@ -49,10 +49,10 @@ export default function Notifications() {
                       <div className="min-w-0 flex-1">
                         <p className="flex items-center gap-2 font-bold">
                           {n.title}
-                          {unread && <span className="size-2 rounded-full bg-overdue" aria-label="غير مقروء" />}
+                          {unread && <><span aria-hidden="true" className="size-2 rounded-full bg-overdue" /><span className="sr-only">غير مقروء</span></>}
                         </p>
                         <p className="mt-0.5 text-sm leading-6 text-muted">{n.body}</p>
-                        <p className="mt-1 text-[11px] text-muted/80">{formatDate(n.created_at)}</p>
+                        <p className="mt-1 text-xs text-muted">{formatDate(n.created_at)}</p>
                       </div>
                     </Card>
                   </button>

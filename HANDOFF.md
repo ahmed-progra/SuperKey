@@ -28,14 +28,15 @@ node src/api/mock.check.ts   # self-check of the mock backend rules
 | `src/api/mock.ts` | Same functions as the client, in memory + localStorage. Enforces the Section 8 rules (see below) |
 | `src/api/mock.check.ts` | Runnable assertions for the mock: overdue, by-code lookup, double pay → 409, family pay, receipts, due_soon once |
 | `src/api/index.ts` | Picks the mock or the client from `VITE_USE_MOCK` |
-| `src/index.css` | Design tokens (`@theme`), RTL, 390px frame, keyframes |
-| `src/shared/ui.tsx` | Button, Card, StatusPill, AmountText, InfoRow, Header, MiniAppBar, Sheet, Skeleton, EmptyState, ErrorState, Toast, Ltr |
+| `src/index.css` | Design tokens (`@theme`: colors, radii, shadows, type sizes, easing), 390px frame, keyframes |
+| `src/shared/ui.tsx` | Button, Card, StatusPill, AmountText, InfoRow, DetailRow, Header, MiniAppBar, Sheet (portal, inerts `#root`, Escape, focus restore), Skeleton, EmptyState, ErrorState, Toast (persistent live region), Ltr |
 | `src/shared/icons.tsx` | Inline SVG icons (no icon library) |
-| `src/shared/format.ts` | `60,000 د.ع` (thin space), `YYYY/MM/DD`, Iraqi month names |
+| `src/shared/format.ts` | `60,000 د.ع` (thin space), `YYYY/MM/DD`, Iraqi month names, `errorMessage()` |
+| `src/shared/useBack.ts` | Back = history −1, or a fallback route when the screen was opened directly |
 | `src/shared/useAsync.ts` | Fetch-on-mount hook; **no cache**, so every screen refetches when opened |
 | `src/shared/useShare.ts` | Web Share API with clipboard fallback |
-| `src/shared/pages.tsx` | Entry `/`, owner stub, 404 |
-| `src/customer/components/parts.tsx` | BottomNav, HomeHeader, DueHeroCard, CurrentBillCard, BillRow, FilterPills, PaymentsChart, SuccessCheck, GeneratorThumb |
+| `src/shared/pages.tsx` | Entry `/` (with «إعادة ضبط البيانات» in mock mode only), owner stub, 404 |
+| `src/customer/components/parts.tsx` | BottomNav, HomeHeader, DueHeroCard, CurrentBillCard, BillRow, PaymentsChart, SuccessCheck, GeneratorThumb |
 | `src/customer/pages/*` | Home, Bills, BillDetails, PayConfirm, Receipt, Payments, Family, Notifications |
 | `public/assets/` | `logo-mark.png`, `generator.png`, copied from `design/customer/assets/` |
 
@@ -56,12 +57,14 @@ node src/api/mock.check.ts   # self-check of the mock backend rules
 ### Payment flow
 
 - `api.pay()` is called **only** from the «تأكيد الدفع» click handler, never in an effect. The button shows «جارٍ الدفع…», and confirm and cancel are disabled while it runs.
-- On success the app goes to the receipt (`replace`, so Back doesn't reopen the sheet). Home, bills, bill details and notifications have no cache and refetch when opened; this was verified in the browser: after paying, the hero showed 0 د.ع, the card showed «مدفوعة», and the bell went from 2 to 3.
+- On success the app goes to the receipt (`replace`, so Back doesn't reopen the sheet). Home, bills, bill details and notifications have no cache and refetch when opened; this was verified in the browser: after paying, the hero showed «لا يوجد مبلغ مستحق», the card showed «مدفوعة», and the bell went from 2 to 3.
 - `BILL_ALREADY_PAID` shows the API message inside the sheet and refetches the bill.
 
 ## Verification (390 × 844, Chromium via Playwright)
 
 Checked on every screen: entry, home, bills plus filter, bill details, pay sheet, receipt (own and family), payments, family search, notifications, error state, owner stub, 404. No horizontal scroll, no clipped Arabic text, RTL order correct, nav hidden on details, pay, receipt and notifications. No app console errors.
+
+Re-checked after the cleanup audit (2026-12-15) with a script that composites real computed colors: **0 text below WCAG AA** on all 9 screens (entry, home, bills, details, pay sheet, receipt, payments, family, notifications), no horizontal scroll, no tap target under 44 px. Pay sheet: `#root` inert while open, focus moves into the dialog, Escape/overlay/«إلغاء»/navigating away never pay. `npm run build`, `npm run lint` (0 warnings), `npx tsc --noEmit`, `node src/api/mock.check.ts` all pass.
 
 ## Design deviations (deliberate)
 
@@ -73,12 +76,21 @@ Checked on every screen: entry, home, bills plus filter, bill details, pay sheet
 6. **Receipt** shows `receipt_no` from the API (`RCP-000017`), not the board's `#AM-…` format, plus a rows card with the transaction number, line type, method and time.
 7. **Mini-app bar** (logo, «أمبيري», close → `/`) sits above every screen, per the README rule "every screen sits under a simple mini-app header". The board doesn't show one.
 8. **Image treatment:** both assets ship with a flat off-white background and are small (180×112 and 132×136). Edges are faded with a CSS mask, and display sizes are kept small to limit blur. **Higher-resolution transparent PNGs would noticeably improve the entry screen and bill details.**
+9. **Three color tokens darkened for WCAG AA 4.5:1** (same hue, lightness only). **Teammate 2: use these values on the owner side too.**
+   | Token | Old | New | Contrast old → new |
+   |---|---|---|---|
+   | `--color-muted` | `#6E7772` | `#6B726E` | 4.24 → **4.52** on page `#F6F5F1`; 4.62 → **4.93** on card `#FFFFFF` |
+   | `--color-unpaid` | `#9A6A12` | `#936511` | 4.18 → **4.53** on `#FBF0DC` |
+   | `--color-overdue` | `#C2443A` | `#B94137` | 4.19 → **4.52** on `#FBE6E3` |
+10. **Receipt number/date box** is card-white with a hairline ring, not the soft gray fill: muted labels on the gray fill measured 4.29.
 
 ## Left / open
 
 - **Owner interface:** only the stub route exists (a teammate's work).
 - **Backend:** not built. The client is written to the README contract but untested against a real server; run it once with `VITE_USE_MOCK=false` when the backend is up.
-- **Scaffold leftovers not deleted** (a hook blocked the delete, and deleting needs your OK): `frontend/src/App.css`, `frontend/src/assets/{hero.png,react.svg,vite.svg}`, `frontend/public/icons.svg`, `frontend/public/favicon.svg`, `frontend/README.md` (Vite template). None are imported, so they're safe to remove.
-- **Screenshots** from the visual check are in `Ambeer/.playwright-mcp/`; delete them or add the folder to `.gitignore`.
+- **`frontend/_to_delete/`**: the Vite starter leftovers and old screenshots (a hook blocked `rm`). Nothing imports them and the folder is gitignored; delete it by hand.
+- **`Ambeer/.playwright-mcp/`** holds verification screenshots; it is gitignored.
 - **Fonts:** IBM Plex Sans Arabic loads from Google Fonts, so offline demos fall back to the system font.
-- **Nothing is committed** to git yet.
+- **Git:** `Ambeer/` is its own repo (branch `main`). The Desktop-level repo was not used.
+- **Demo reset:** the «إعادة ضبط البيانات» link on `/` clears `amperi-mock-v1` and reloads; hidden when `VITE_USE_MOCK=false`. `frontend/.env.example` documents both variables.
+- **README:** "Contract notes" added under Section 9 (Baghdad local datetimes without Z or with +03:00; notification body dates `YYYY/MM/DD`).

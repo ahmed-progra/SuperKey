@@ -14,15 +14,15 @@ The design is final. Apply it to the CUSTOMER interface only, then continue the 
 
 ## Design tokens (Tailwind v4 `@theme` in index.css)
 - Page background #F6F5F1. Card #FFFFFF. Border #ECE9E2.
-- Text: ink #1D2A24, muted #6E7772.
+- Text: ink #1D2A24, muted #6B726E (darkened from #6E7772 for WCAG AA).
 - primary #35554A: main buttons, active nav tab, back arrows.
 - primary-600 #3E6F4C: hero card, success check, chart bars.
 - primary-50 #E3EFE1: soft green tint, the paid pill background.
 - gold #E8C79C and bolt #E9B44C: accents only (logo bolt, chart highlight).
 - Status pills:
   - paid / paid_cash: #2F6B45 on #E3EFE1.
-  - unpaid: #9A6A12 on #FBF0DC.
-  - overdue: #C2443A on #FBE6E3.
+  - unpaid: #936511 on #FBF0DC (darkened from #9A6A12 for WCAG AA).
+  - overdue: #B94137 on #FBE6E3 (darkened from #C2443A for WCAG AA).
 - Radius: cards 20px, inner boxes 14px. Buttons and pills fully rounded (999px).
 - Shadow: soft only, 0 6px 20px rgba(29,42,36,.06). No borders AND shadows on the same card.
 - Font: a rounded Arabic sans. Use "IBM Plex Sans Arabic" for body, and bold weights for headings and amounts (Google Fonts).

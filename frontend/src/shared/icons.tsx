@@ -31,4 +31,3 @@ export const CloseIcon = (p: P) => <Svg {...p}><path d="M6 6l12 12M18 6 6 18" />
 export const AlertIcon = (p: P) => <Svg {...p}><circle cx="12" cy="12" r="9" /><path d="M12 7.5v5.5M12 16.5v.01" /></Svg>
 export const SearchIcon = (p: P) => <Svg {...p}><circle cx="11" cy="11" r="6.5" /><path d="m20 20-4.2-4.2" /></Svg>
 export const ShieldIcon = (p: P) => <Svg {...p}><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6z" /><path d="m8.8 12 2.2 2.2 4.2-4.4" /></Svg>
-export const InboxIcon = (p: P) => <Svg {...p}><path d="M3 13.5 5.5 5h13l2.5 8.5V19a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z" /><path d="M3 13.5h5l1.5 2.5h5l1.5-2.5h5" /></Svg>

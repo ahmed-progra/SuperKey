@@ -2,10 +2,8 @@ import type { CSSProperties, ReactNode } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import type { Bill } from '../../api'
 import { formatAmount, formatDate, formatMonth } from '../../shared/format'
-import { BellIcon, BillIcon, FamilyIcon, HistoryIcon, HomeIcon } from '../../shared/icons'
+import { BellIcon, BillIcon, BoltIcon, CheckIcon, FamilyIcon, HistoryIcon, HomeIcon } from '../../shared/icons'
 import { AmountText, Button, Card, StatusPill } from '../../shared/ui'
-
-/* ---------- BottomNav ---------- */
 
 const TABS = [
   { to: '/customer', label: 'الرئيسية', icon: HomeIcon },
@@ -17,13 +15,13 @@ const TABS = [
 export function BottomNav() {
   return (
     <nav aria-label="التنقل الرئيسي"
-      className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-[390px] rounded-t-[22px] bg-card pb-[env(safe-area-inset-bottom)] shadow-[0_-6px_20px_rgba(29,42,36,.07)]">
+      className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-[390px] rounded-t-card bg-card pb-[env(safe-area-inset-bottom)] shadow-nav">
       <ul className="grid grid-cols-4">
         {TABS.map(({ to, label, icon: Icon }) => (
           <li key={to}>
             <NavLink to={to} end
               className={({ isActive }) =>
-                `flex min-h-16 flex-col items-center justify-center gap-1 text-[11px] ${isActive ? 'font-bold text-primary' : 'text-muted'}`}>
+                `flex min-h-16 flex-col items-center justify-center gap-1 text-xs ${isActive ? 'font-bold text-primary' : 'text-muted'}`}>
               {({ isActive }) => (
                 <>
                   <span className={`grid h-7 w-12 place-items-center rounded-full ${isActive ? 'bg-primary-50' : ''}`}>
@@ -40,8 +38,6 @@ export function BottomNav() {
   )
 }
 
-/* ---------- Home header ---------- */
-
 export function HomeHeader({ name, unread }: { name: string; unread: number }) {
   return (
     <header className="flex items-center gap-3 pt-2 pb-5">
@@ -50,13 +46,13 @@ export function HomeHeader({ name, unread }: { name: string; unread: number }) {
       </span>
       <div className="min-w-0">
         <p className="text-sm text-muted">مرحباً</p>
-        <p className="truncate text-lg font-bold">{name}</p>
+        <h1 className="truncate text-lg font-bold">{name}</h1>
       </div>
       <Link to="/customer/notifications" aria-label={unread ? `الإشعارات، ${unread} غير مقروءة` : 'الإشعارات'}
         className="relative ms-auto grid size-11 place-items-center rounded-full bg-card text-ink shadow-soft">
         <BellIcon />
         {unread > 0 && (
-          <span className="absolute -top-0.5 -end-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-overdue px-1 text-[11px] font-bold text-white ring-2 ring-page">
+          <span className="absolute -top-0.5 -end-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-overdue px-1 text-xs font-bold text-on-primary ring-2 ring-page">
             {unread > 9 ? '9+' : unread}
           </span>
         )}
@@ -65,52 +61,47 @@ export function HomeHeader({ name, unread }: { name: string; unread: number }) {
   )
 }
 
-/* ---------- Hero: amount due this month (replaces the board's balance card) ---------- */
-
+/** Amount due this month. Replaces the board's SuperQi balance card: the API has no wallet balance. */
 export function DueHeroCard({ bill }: { bill?: Bill }) {
-  const paid = bill && bill.status !== 'unpaid'
+  const due = bill?.status === 'unpaid'
   return (
-    <section className="relative overflow-hidden rounded-card bg-primary-600 p-5 text-white shadow-soft">
-      <span aria-hidden="true" className="absolute -top-10 -start-10 size-36 rounded-full bg-white/8" />
+    <section className="relative overflow-hidden rounded-card bg-primary-600 p-5 text-on-primary shadow-soft">
+      <span aria-hidden="true" className="absolute -top-10 -start-10 size-36 rounded-full bg-on-primary/8" />
       <span aria-hidden="true" className="absolute -bottom-14 end-6 size-32 rounded-full bg-gold/15" />
       <div className="relative flex items-start justify-between gap-3">
         <div>
-          <p className="text-sm text-white/80">المستحق هذا الشهر</p>
-          {bill ? (
-            <p className="mt-1 text-[30px] font-bold tracking-tight">{formatAmount(paid ? 0 : bill.total)}</p>
+          <p className="text-sm">المستحق هذا الشهر</p>
+          {due ? (
+            <AmountText value={bill.total} size="lg" className="mt-1 block" />
           ) : (
-            <p className="mt-2 text-base font-semibold">لا توجد فاتورة لهذا الشهر بعد</p>
+            <p className="mt-2 text-lg font-bold">{bill ? 'لا يوجد مبلغ مستحق' : 'لا توجد فاتورة لهذا الشهر بعد'}</p>
           )}
         </div>
-        <span className="grid size-11 place-items-center rounded-full bg-white/15 text-bolt">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z" /></svg>
+        <span className="grid size-11 place-items-center rounded-full bg-on-primary/15 text-bolt">
+          <BoltIcon fill="currentColor" stroke="none" />
         </span>
       </div>
       {bill && (
-        <p className="relative mt-3 text-sm text-white/85">
-          {paid
-            ? `تم دفع فاتورة ${formatMonth(bill.month)}`
-            : <>تاريخ الاستحقاق <span className="font-semibold text-white">{formatDate(bill.due_date)}</span>{bill.is_overdue && ' · متأخرة'}</>}
+        <p className="relative mt-3 text-sm">
+          {due
+            ? <>تاريخ الاستحقاق <span className="font-semibold">{formatDate(bill.due_date)}</span>{bill.is_overdue && ' · متأخرة'}</>
+            : `تم دفع فاتورة ${formatMonth(bill.month)}`}
         </p>
       )}
     </section>
   )
 }
 
-/* ---------- Generator image ---------- */
-
-export function GeneratorThumb({ className = 'size-20' }: { className?: string }) {
+export function GeneratorThumb({ className }: { className: string }) {
   return (
     <div className={`grid shrink-0 place-items-center overflow-hidden rounded-inner bg-page ${className}`}>
-      <img src="/assets/generator.png" alt="" className="w-[88%] object-contain img-soft" />
+      <img src="/assets/generator.png" alt="" className="img-soft w-[88%] object-contain" />
     </div>
   )
 }
 
-/* ---------- Bill cards ---------- */
-
 function statusLine(bill: Bill): ReactNode {
-  if (bill.is_overdue) return <span className="text-overdue">متأخرة — كان الاستحقاق {formatDate(bill.due_date)}</span>
+  if (bill.is_overdue) return <span className="text-overdue">متأخرة · كان الاستحقاق {formatDate(bill.due_date)}</span>
   if (bill.status === 'unpaid') return <span className="text-unpaid">مستحق الدفع قبل {formatDate(bill.due_date)}</span>
   return <span className="text-paid">{bill.status === 'paid_cash' ? 'مدفوعة نقداً' : 'مدفوعة'}</span>
 }
@@ -120,7 +111,9 @@ export function CurrentBillCard({ bill }: { bill: Bill }) {
   return (
     <Card className="flex gap-3 p-4">
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <Link to={`/customer/bills/${bill.id}`} className="font-bold leading-6">{bill.generator_name}</Link>
+        <Link to={`/customer/bills/${bill.id}`} className="-my-2.5 flex min-h-11 items-center font-bold leading-6">
+          {bill.generator_name}
+        </Link>
         <p className="text-xs font-medium">{statusLine(bill)}</p>
         <AmountText value={bill.total} size="md" className="mt-1" />
         {bill.status === 'unpaid' ? (
@@ -151,36 +144,15 @@ export function BillRow({ bill }: { bill: Bill }) {
   )
 }
 
-/* ---------- Filter pills ---------- */
-
-export function FilterPills<T extends string>({ options, value, onChange }: {
-  options: { value: T; label: string }[]
-  value: T
-  onChange: (v: T) => void
-}) {
-  return (
-    <div role="radiogroup" aria-label="تصفية الفواتير" className="flex gap-2">
-      {options.map((o) => (
-        <button key={o.value} type="button" role="radio" aria-checked={value === o.value} onClick={() => onChange(o.value)}
-          className={`min-h-11 rounded-full px-5 text-sm font-semibold transition-colors ${
-            value === o.value ? 'bg-primary text-white' : 'bg-card text-muted shadow-soft'}`}>
-          {o.label}
-        </button>
-      ))}
-    </div>
-  )
-}
-
-/* ---------- Payments chart: last 6 bills, unpaid months as light bars ---------- */
-
+/** Last 6 bills, oldest → newest (RTL puts the oldest on the right). Unpaid months are light bars. */
 export function PaymentsChart({ bills }: { bills: Bill[] }) {
-  const last = bills.slice(0, 6).reverse() // oldest → newest; RTL puts the oldest on the right
+  const last = bills.slice(0, 6).reverse()
   const max = Math.max(...last.map((b) => b.total), 1)
   const paidCount = last.filter((b) => b.status !== 'unpaid').length
   return (
     <Card className="p-4">
       <div className="mb-4 flex items-center justify-between">
-        <h3 className="font-bold">إحصائيات الدفع</h3>
+        <h2 className="font-bold">إحصائيات الدفع</h2>
         <span className="rounded-full bg-primary-50 px-3 py-1 text-xs font-semibold text-paid">
           {paidCount} من {last.length} مدفوعة
         </span>
@@ -193,24 +165,22 @@ export function PaymentsChart({ bills }: { bills: Bill[] }) {
           return (
             <div key={b.id} className="flex h-full flex-1 flex-col items-center justify-end gap-1.5">
               <div
-                className={`w-full max-w-7 rounded-t-[8px] rounded-b-[4px] ${!paid ? 'bg-primary-50' : latest ? 'bg-bolt' : 'bg-primary-600'}`}
+                className={`w-full max-w-7 rounded-t-bar ${!paid ? 'bg-primary-50' : latest ? 'bg-bolt' : 'bg-primary-600'}`}
                 style={{ height: `${Math.max(12, (b.total / max) * 100)}%` }}
                 title={`${formatMonth(b.month)}: ${formatAmount(b.total)}`}
               />
-              <span className="text-[11px] text-muted">{Number(b.month.slice(5))}</span>
+              <span className="text-xs text-muted">{Number(b.month.slice(5))}</span>
             </div>
           )
         })}
       </div>
-      <div className="mt-3 flex gap-4 text-[11px] text-muted">
+      <div className="mt-3 flex gap-4 text-xs text-muted">
         <span className="flex items-center gap-1.5"><i className="size-2.5 rounded-full bg-primary-600" />مدفوعة</span>
         <span className="flex items-center gap-1.5"><i className="size-2.5 rounded-full bg-primary-50 ring-1 ring-line" />غير مدفوعة</span>
       </div>
     </Card>
   )
 }
-
-/* ---------- Success check with CSS confetti ---------- */
 
 const CONFETTI = [
   { dx: '-74px', dy: '-58px', r: '30deg', c: 'bg-bolt' },
@@ -225,17 +195,18 @@ const CONFETTI = [
   { dx: '102px', dy: '34px', r: '45deg', c: 'bg-primary' },
 ]
 
+/** Receipt success mark with CSS-only confetti. */
 export function SuccessCheck() {
   return (
     <div className="relative mx-auto grid size-40 place-items-center" aria-hidden="true">
       {CONFETTI.map((p, i) => (
         <i key={i}
-          className={`absolute h-2.5 w-1 rounded-full opacity-0 animate-[confetti-pop_.7s_ease-out_forwards] ${p.c}`}
+          className={`absolute h-2.5 w-1 rounded-full opacity-0 animate-[confetti-pop_.7s_var(--ease-out)_forwards] ${p.c}`}
           style={{ '--dx': p.dx, '--dy': p.dy, '--r': p.r, animationDelay: `${120 + i * 25}ms` } as CSSProperties} />
       ))}
       <span className="grid size-28 place-items-center rounded-full bg-primary-50">
-        <span className="grid size-20 animate-[check-in_.45s_ease-out] place-items-center rounded-full bg-primary-600 text-white shadow-[0_10px_24px_rgba(62,111,76,.35)]">
-          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
+        <span className="grid size-20 animate-[check-in_.3s_var(--ease-out)] place-items-center rounded-full bg-primary-600 text-on-primary shadow-check">
+          <CheckIcon size={40} strokeWidth={2.6} />
         </span>
       </span>
     </div>

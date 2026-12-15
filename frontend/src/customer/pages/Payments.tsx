@@ -30,7 +30,7 @@ export default function Payments() {
                     <p className="flex flex-wrap items-center gap-2 font-bold">
                       <Ltr>{p.bill_code}</Ltr>
                       {p.paid_by_subscriber_id !== null && (
-                        <span className="rounded-full bg-gold/35 px-2 py-0.5 text-[11px] font-semibold text-unpaid">عن أهلي</span>
+                        <span className="rounded-full bg-unpaid-bg px-2 py-0.5 text-xs font-semibold text-unpaid">عن أهلي</span>
                       )}
                     </p>
                     <p className="text-xs text-muted">{formatDate(p.paid_at)} · {methodLabel(p.method)}</p>

@@ -1,9 +1,8 @@
-import type { ReactNode } from 'react'
 import { useLocation, useParams } from 'react-router-dom'
 import { api, type Receipt as ReceiptT } from '../../api'
 import { formatAmount, formatDate, formatMonth, lineLabel, methodLabel } from '../../shared/format'
 import { ShareIcon } from '../../shared/icons'
-import { Button, Card, ErrorState, Header, Ltr, Skeleton, Toast } from '../../shared/ui'
+import { Button, Card, DetailRow, ErrorState, Header, Ltr, Skeleton, Toast } from '../../shared/ui'
 import { useAsync } from '../../shared/useAsync'
 import { useShare } from '../../shared/useShare'
 import { SuccessCheck } from '../components/parts'
@@ -39,8 +38,8 @@ export default function Receipt() {
               </p>
             </div>
 
-            <div className="grid grid-cols-2 divide-x divide-x-reverse divide-line rounded-inner bg-line/45 py-4 text-center">
-              <div>
+            <div className="grid grid-cols-2 rounded-inner bg-card py-4 text-center ring-1 ring-inset ring-line">
+              <div className="border-e border-line">
                 <p className="text-xs text-muted">رقم الوصل</p>
                 <p className="mt-1 font-bold"><Ltr>{r.receipt_no}</Ltr></p>
               </div>
@@ -51,15 +50,15 @@ export default function Receipt() {
             </div>
 
             <Card className="px-4 py-1">
-              <Row label="رقم العملية" value={<Ltr>{r.transaction_no}</Ltr>} />
-              <Row label="رقم الفاتورة" value={<Ltr>{r.bill_code}</Ltr>} />
-              <Row label="الشهر" value={formatMonth(r.month)} />
-              <Row label="المشترك" value={r.subscriber_name} />
-              {r.paid_by_name && <Row label="دفعها" value={`${r.paid_by_name} (عن أهلي)`} />}
-              <Row label="الأمبيرات" value={`${r.amps} أمبير · ${lineLabel(r.line)}`} />
-              <Row label="سعر الأمبير" value={formatAmount(r.price_per_amp)} />
-              <Row label="طريقة الدفع" value={methodLabel(r.method)} />
-              <Row label="الوقت" value={<Ltr>{r.paid_at.slice(11, 16)}</Ltr>} last />
+              <DetailRow label="رقم العملية"><Ltr>{r.transaction_no}</Ltr></DetailRow>
+              <DetailRow label="رقم الفاتورة"><Ltr>{r.bill_code}</Ltr></DetailRow>
+              <DetailRow label="الشهر">{formatMonth(r.month)}</DetailRow>
+              <DetailRow label="المشترك">{r.subscriber_name}</DetailRow>
+              {r.paid_by_name && <DetailRow label="دفعها">{r.paid_by_name} (عن أهلي)</DetailRow>}
+              <DetailRow label="الأمبيرات">{r.amps} أمبير · {lineLabel(r.line)}</DetailRow>
+              <DetailRow label="سعر الأمبير">{formatAmount(r.price_per_amp)}</DetailRow>
+              <DetailRow label="طريقة الدفع">{methodLabel(r.method)}</DetailRow>
+              <DetailRow label="الوقت" last><Ltr>{r.paid_at.slice(11, 16)}</Ltr></DetailRow>
             </Card>
 
             <div className="flex flex-col gap-3">
@@ -77,18 +76,9 @@ export default function Receipt() {
   )
 }
 
-function Row({ label, value, last }: { label: string; value: ReactNode; last?: boolean }) {
-  return (
-    <div className={`flex min-h-11 items-center justify-between gap-4 py-2.5 ${last ? '' : 'border-b border-line'}`}>
-      <span className="shrink-0 text-sm text-muted">{label}</span>
-      <span className="text-end text-sm font-semibold">{value}</span>
-    </div>
-  )
-}
-
 const receiptShareText = (r: ReceiptT) =>
   [
-    `وصل دفع — ${r.generator_name}`,
+    `وصل دفع: ${r.generator_name}`,
     `رقم الوصل: ${r.receipt_no}`,
     `رقم العملية: ${r.transaction_no}`,
     `المشترك: ${r.subscriber_name}`,

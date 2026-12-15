@@ -359,6 +359,10 @@ Missing or unknown ID → `401 UNAUTHORIZED`.
 - `collected_amount` = sum of `paid` + `paid_cash` bill totals for the month.
 - `outstanding_amount` = sum of `unpaid` bill totals for the month.
 
+### Contract notes (added 2026-12-15)
+- **Datetimes** (`issued_at`, `paid_at`, `created_at`, …) are **local Baghdad time**, ISO 8601 **without `Z`** (`2026-12-15T18:30:00`), or with an explicit `+03:00` offset. Never UTC with `Z`. Dates (`due_date`) stay `YYYY-MM-DD`.
+- **Dates inside notification `body` text** are written `YYYY/MM/DD` (e.g. `تاريخ الاستحقاق 2026/12/11`), the format the UI shows everywhere. Hyphenated dates break badly in RTL text.
+
 ---
 
 ## 10. Demo seed data

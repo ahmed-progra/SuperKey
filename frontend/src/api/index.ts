@@ -2,6 +2,8 @@ import { client } from './client'
 import { mock } from './mock'
 
 export * from './types'
+export { resetMockData } from './mock'
 
 // Mock is the default; set VITE_USE_MOCK=false to hit the real backend.
-export const api = import.meta.env.VITE_USE_MOCK === 'false' ? client : mock
+export const isMock = import.meta.env.VITE_USE_MOCK !== 'false'
+export const api = isMock ? mock : client

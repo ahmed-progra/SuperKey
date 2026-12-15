@@ -82,6 +82,7 @@ function seed(today: Date): Db {
     notify(db, s.id, 'bill_issued', `صدرت فاتورة شهر ${Number(bill.month.slice(5))}`,
       `مبلغ ${bill.total.toLocaleString('en-US')} د.ع، تاريخ الاستحقاق ${bill.due_date.replaceAll('-', '/')}`, bill.id, bill.issued_at)
   })
+  // `!`: the seed above always gives customer 1 an unpaid current bill.
   const mine = db.bills.find((b) => b.subscriber_id === ME && b.status === 'unpaid')!
   notify(db, ME, 'reminder', 'تذكير بدفع الاشتراك', `يرجى دفع فاتورة ${mine.code} قبل انقطاع الخدمة`, mine.id,
     iso(new Date(today.getTime() - DAY)))
@@ -114,6 +115,8 @@ export function createMock(now: () => Date = () => new Date(), persist = typeof 
   const save = () => persist && localStorage.setItem(STORE_KEY, JSON.stringify(db))
   save()
 
+  // `!` lookups below follow ids this mock wrote itself (subscriber_id, bill_id,
+  // payment_id), so they always resolve. Ids from callers go through findBill / 404.
   const sub = (id: number) => SUBS.find((s) => s.id === id)!
   const today = () => isoDate(now())
   const toBill = (b: BillRow): Bill => ({
@@ -231,3 +234,8 @@ export function createMock(now: () => Date = () => new Date(), persist = typeof 
 }
 
 export const mock = createMock()
+
+/** Wipes stored demo data; the next page load re-seeds it. */
+export function resetMockData() {
+  localStorage.removeItem(STORE_KEY)
+}

@@ -37,7 +37,7 @@ export function BillDetailsView({ bill, children }: { bill: Bill; children?: Rea
   return (
     <div className="flex flex-col gap-5 px-5 pb-8">
       <div className="flex flex-col items-center text-center">
-        <div className="grid h-40 w-full place-items-center rounded-card bg-gradient-to-b from-primary-50/70 to-page">
+        <div className="grid h-40 w-full place-items-center rounded-card bg-linear-to-b from-primary-50/70 to-page">
           <img src="/assets/generator.png" alt="صورة المولدة" className="h-32 object-contain img-soft" />
         </div>
         <h2 className="mt-3 text-lg font-bold">{bill.generator_name}</h2>

@@ -1,4 +1,4 @@
-import type { Line, PaymentMethod } from '../api'
+import { ApiError, type Line, type PaymentMethod } from '../api'
 
 const MONTHS = ['كانون الثاني', 'شباط', 'آذار', 'نيسان', 'أيار', 'حزيران', 'تموز', 'آب', 'أيلول', 'تشرين الأول', 'تشرين الثاني', 'كانون الأول']
 
@@ -13,3 +13,7 @@ export const formatMonth = (month: string) => `${MONTHS[Number(month.slice(5, 7)
 
 export const lineLabel = (line: Line) => (line === 'golden' ? 'خط ذهبي' : 'خط عادي')
 export const methodLabel = (m: PaymentMethod) => (m === 'superqi' ? 'سوبر كي' : 'نقداً')
+
+/** The API's own Arabic message when it has one; otherwise `fallback` (network or unexpected errors). */
+export const errorMessage = (e: unknown, fallback: string) =>
+  e instanceof ApiError && e.code !== 'SERVER_ERROR' ? e.message : fallback

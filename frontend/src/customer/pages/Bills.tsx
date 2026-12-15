@@ -3,14 +3,19 @@ import { api } from '../../api'
 import { BillIcon } from '../../shared/icons'
 import { EmptyState, ErrorState, Skeleton } from '../../shared/ui'
 import { useAsync } from '../../shared/useAsync'
-import { BillRow, FilterPills } from '../components/parts'
+import { BillRow } from '../components/parts'
 
 type Filter = 'all' | 'unpaid' | 'paid'
-const OPTIONS: { value: Filter; label: string }[] = [
+const FILTERS: { value: Filter; label: string }[] = [
   { value: 'all', label: 'الكل' },
   { value: 'unpaid', label: 'غير مدفوعة' },
   { value: 'paid', label: 'مدفوعة' },
 ]
+const EMPTY: Record<Filter, string> = {
+  all: 'لا توجد فواتير بعد',
+  unpaid: 'لا توجد فواتير غير مدفوعة',
+  paid: 'لا توجد فواتير مدفوعة',
+}
 
 export default function Bills() {
   const { data, error, reload } = useAsync(() => api.getBills())
@@ -23,14 +28,22 @@ export default function Bills() {
   return (
     <div className="flex flex-col gap-4 px-5">
       <h1 className="pt-2 text-2xl font-bold">فواتيري</h1>
-      <FilterPills options={OPTIONS} value={filter} onChange={setFilter} />
+      <div role="group" aria-label="تصفية الفواتير" className="flex gap-2">
+        {FILTERS.map((f) => (
+          <button key={f.value} type="button" aria-pressed={filter === f.value} onClick={() => setFilter(f.value)}
+            className={`min-h-11 rounded-full px-5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+              filter === f.value ? 'bg-primary text-on-primary' : 'bg-card text-muted shadow-soft'}`}>
+            {f.label}
+          </button>
+        ))}
+      </div>
       {error ? (
         <ErrorState error={error} onRetry={reload} />
       ) : !shown ? (
         [0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-[88px] rounded-card" />)
       ) : shown.length === 0 ? (
         <EmptyState icon={<BillIcon size={28} />}
-          title={filter === 'unpaid' ? 'لا توجد فواتير غير مدفوعة' : filter === 'paid' ? 'لا توجد فواتير مدفوعة' : 'لا توجد فواتير بعد'}
+          title={EMPTY[filter]}
           body={filter === 'unpaid' ? 'أحسنت! كل فواتيرك مدفوعة.' : undefined} />
       ) : (
         <ul className="flex flex-col gap-3">
