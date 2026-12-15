@@ -100,7 +100,7 @@ Re-checked after the cleanup audit (2026-12-15) with a script that composites re
 - **Backend:** not built. The client is written to the README contract but untested against a real server; run it once with `VITE_USE_MOCK=false` when the backend is up.
 - **`frontend/_to_delete/`**: the Vite starter leftovers and old screenshots. A hook blocks `rm` here, so delete it yourself (PowerShell, from `Ambeer`): `Remove-Item -Recurse -Force .\frontend\_to_delete`. Nothing imports it and it is gitignored.
 - **Images are too small for phones** (measured): `generator.png` is 180×112 but shown at 267 css px wide on `/` (×1.5 upscale, ×4.4 on a 3x phone) and 206 px on bill details (×3.4 on a 3x phone); `logo-mark.png` is 132×136 shown at 96 px on `/` (×2.2 on a 3x phone). They look soft. Needed: transparent PNGs at least **810 px wide** (generator) and **288 px** (logo), same file names in `frontend/public/assets/`; no code change.
-- **GitHub push not done:** `gh` is not logged in. Run `gh auth login`, then push (see "Push" below).
+- **GitHub:** pushed to `main` (see "Push" below).
 - **`Ambeer/.playwright-mcp/`** holds verification screenshots; it is gitignored.
 - **Fonts:** IBM Plex Sans Arabic loads from Google Fonts, so offline demos fall back to the system font.
 - **Git:** `Ambeer/` is its own repo (branch `main`). The Desktop-level repo was not used.
@@ -109,13 +109,13 @@ Re-checked after the cleanup audit (2026-12-15) with a script that composites re
 
 ## Push
 
-The GitHub repo is on the owner's account ("Super key", probably `Super-key`). Not pushed yet because `gh` was not logged in. After `gh auth login`:
+- Repo: https://github.com/ahmed-progra/SuperKey
+- Branch: `main`
+- Pushed hash: `5a3682b`
+- Status: pushed
 
-```powershell
-gh repo list --limit 100            # find the exact owner/Super-key name
-git remote add origin https://github.com/<owner>/Super-key.git
-git fetch origin
-git ls-remote --heads origin        # empty → push main; has branches → push a new branch
-git push -u origin main             # only if the remote is empty
-git push -u origin main:customer-frontend   # if the remote already has content (never force)
-```
+## Team workflow
+
+- **Teammate 2 (Owner interface):** branch `owner`. Code in `frontend/src/owner/`, route `/owner/*` (replace the stub). Use the color tokens from `design/customer/DESIGN_PROMPT.md` (including the darkened muted/unpaid/overdue values above).
+- **Teammate 3 (Backend):** branch `backend`. Code in `backend/`. The README Section 9 API contract is final: errors as `{error:{code,message}}`, datetimes in Baghdad local time with no `Z` (or `+03:00`), CORS allowing `http://localhost:5173`.
+- **No direct pushes to `main`.** Every change goes in through a Pull Request.
