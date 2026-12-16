@@ -129,6 +129,8 @@ Demo script: [`DEMO.md`](DEMO.md) (Arabic + English click path; press «إعاد
 
 ## Team workflow
 
-- **Teammate 2 (Owner interface):** branch `owner`. Code in `frontend/src/owner/`, route `/owner/*` (replace the stub). Use the color tokens from `design/customer/DESIGN_PROMPT.md` (including the darkened muted/unpaid/overdue values above).
+- **Teammate 2 (Owner interface):** merged from `amperi-owner-dashboard.zip` into `frontend/src/owner/` (lazy-loaded at `/owner/*`, its own navy/gold tokens in `index.css`, docs in `docs/owner/`). Sign-in at `/` (`src/shared/session.ts`) picks the side by phone; demo accounts only, no backend login yet.
+  - **Open: API contract mismatch.** The owner code calls `/api/generators/me/...` (its `docs/owner/BACKEND_INTEGRATION.md`); README §9 says `/api/owner/*` + `X-Owner-Id`. Pick one with the backend owner before real mode.
+  - The two mocks keep separate data: a cash payment logged on the owner side does not show on the customer side.
 - **Teammate 3 (Backend):** branch `backend`. Code in `backend/`. The README Section 9 API contract is final: errors as `{error:{code,message}}`, datetimes in Baghdad local time with no `Z` (or `+03:00`), CORS allowing `http://localhost:5173`.
 - **No direct pushes to `main`.** Every change goes in through a Pull Request.

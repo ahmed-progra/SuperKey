@@ -85,7 +85,7 @@ Most Iraqi households pay a **second electricity bill every month** to a local p
 
 ```
 ┌─────────────────────────── frontend (one React app) ───────────────────────────┐
-│  /              → entry: «أنا صاحب مولدة» / «أنا مشترك»                          │
+│  /              → sign-in by phone → customer or owner side                      │
 │  /customer/*    → customer interface                                            │
 │  /owner/*       → owner interface                                               │
 │  src/api/       → the ONLY place that talks to the backend (real or mock)       │
@@ -154,7 +154,7 @@ amperi/
 ### Entry
 | Route | Screen |
 |-------|--------|
-| `/` | «أنا صاحب مولدة» / «أنا مشترك» |
+| `/` | Sign-in by phone; the account's role opens `/customer` or `/owner` (demo: 07701234567 customer, 07801234567 owner) |
 
 ### Customer (`/customer/*`)
 | Route | Screen | API |
@@ -412,7 +412,7 @@ The backend must allow CORS from `http://localhost:5173`.
 ```bash
 cd frontend
 npm install
-npm run dev                        # http://localhost:5173  → «أنا مشترك» opens /customer
+npm run dev                        # http://localhost:5173  → sign in: 07701234567 = customer, 07801234567 = owner
 ```
 
 - **Mock (default):** `frontend/.env` ships with `VITE_USE_MOCK=true`. No backend needed; data lives in the browser (localStorage key `amperi-mock-v1`).

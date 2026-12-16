@@ -35,6 +35,19 @@
 
   --container-app: 390px;
 
+  /* Owner dashboard (docs/owner/amperi_design_system.md): navy + gold. line/ink are shared with the customer side. */
+  --font-display: Cairo, "IBM Plex Sans Arabic", sans-serif;
+  --font-mono: "Spline Sans Mono", ui-monospace, monospace;
+  --color-navy: #0B1F3A;    --color-navy-container: #16325B; --color-navy-soft: #D6E3FF; --color-navy-light: #B5C7EA;
+  --color-accent: #E5A00D;  --color-accent-soft: #FEF5D6;    --color-accent-on: #281900;  --color-accent-dark: #7F5700;
+  --color-success: #15803D; --color-success-container: #DCFCE7; --color-success-on: #14532D;
+  --color-warning: #B45309; --color-warning-container: #FEF3C7; --color-warning-on: #78350F;
+  --color-danger: #BA1A1A;  --color-danger-container: #FFDAD6;  --color-danger-on: #93000A;
+  --color-canvas: #F6F5F1;  --color-sunken: #F0EFEA;
+  --color-ink-muted: #4A5568; --color-ink-faint: #717782;
+  --shadow-card: 0 1px 3px rgba(11, 31, 58, .05), 0 8px 24px rgba(11, 31, 58, .04);
+  --shadow-pop: 0 12px 40px rgba(11, 31, 58, .18);
+
   --ease-out: cubic-bezier(.23, 1, .32, 1);
   --ease-drawer: cubic-bezier(.32, .72, 0, 1);
   /* Small overshoot, used only for the bell badge pop. */
@@ -44,6 +57,19 @@
 html { background: var(--color-page); color: var(--color-ink); }
 body { margin: 0; font-family: var(--font-sans); -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 #root { max-width: var(--container-app); margin-inline: auto; min-height: 100dvh; background: var(--color-page); }
+/* The owner dashboard is a full-width desktop layout. */
+#root:has(> .owner-app) { max-width: none; }
+.owner-app :is(h1, h2, h3) { font-family: var(--font-display); }
+
+/* Owner dashboard component classes (ported from its Tailwind 3 index.css). */
+@layer components {
+  .card { @apply rounded-2xl border border-line bg-white shadow-card; }
+  .num { font-variant-numeric: tabular-nums; }
+  .field { @apply w-full rounded-xl border border-line bg-white px-3 py-2.5 text-sm text-ink placeholder:text-ink-faint focus:outline-none focus:ring-2 focus:ring-accent focus:border-accent disabled:bg-sunken disabled:text-ink-faint; }
+  .field-error { @apply border-danger focus:ring-danger focus:border-danger; }
+  @keyframes slidein { from { transform: translateY(-8px); opacity: 0 } to { transform: none; opacity: 1 } }
+  .anim-in { animation: slidein .2s ease-out; }
+}
 
 @layer base {
   :focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }

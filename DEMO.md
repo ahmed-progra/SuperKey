@@ -14,7 +14,7 @@ npm run build && npm run preview     # http://localhost:4173 (production build, 
 
 | # | Click | Say (English) | قل (عربي) |
 |---|---|---|---|
-| 1 | Entry → **«أنا مشترك»** | Amperi is a SuperQi mini-app for paying the neighborhood generator subscription. | أمبيري تطبيق مصغّر داخل سوبر كي لدفع اشتراك المولدة الأهلية. |
+| 1 | Entry → sign in with **07701234567** (customer; **07801234567** opens the owner dashboard) | Amperi is a SuperQi mini-app for paying the neighborhood generator subscription. | أمبيري تطبيق مصغّر داخل سوبر كي لدفع اشتراك المولدة الأهلية. |
 | 2 | Home | The amount due and the current bill are the first thing you see; the bill is overdue. | أول ما يظهر هو المبلغ المستحق والفاتورة الحالية، وهي متأخرة. |
 | 3 | Tap the bill name → **Bill Details** | Every bill shows amps, price per amp, line type, due date and its code. | كل فاتورة تعرض الأمبيرات وسعر الأمبير ونوع الخط وتاريخ الاستحقاق ورمزها. |
 | 4 | **«ادفع الآن»** → sheet | Payment is confirmed in a SuperQi sheet; the beneficiary is verified. | الدفع يتم بتأكيد داخل نافذة سوبر كي، والمستفيد موثّق. |

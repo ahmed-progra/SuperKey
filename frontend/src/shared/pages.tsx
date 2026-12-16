@@ -1,16 +1,34 @@
+import { useState, type FormEvent } from 'react'
+import { Navigate, useNavigate } from 'react-router-dom'
 import { isMock, resetMockData } from '../api'
 import { GeneratorArt, LogoMark } from './art'
+import { DEMO_ACCOUNTS, getRole, HOME, signIn, signOut } from './session'
 import { Button, EmptyState } from './ui'
 
 /** Demo only: restore the mock seed (e.g. after paying the demo bill). */
 function resetDemo() {
   if (!window.confirm('إعادة بيانات العرض التجريبي إلى حالتها الأولى؟')) return
   resetMockData()
+  localStorage.removeItem('amperi_mock_db_v1') // owner dashboard mock (src/owner/mock/mockServer.ts)
+  signOut()
   window.location.reload()
 }
 
-/** Entry `/`: the board's welcome screen. */
+/** Entry `/`: welcome + sign-in. The phone number decides customer or owner side. */
 export function Entry() {
+  const navigate = useNavigate()
+  const [phone, setPhone] = useState('')
+  const [error, setError] = useState('')
+  const role = getRole()
+  if (role) return <Navigate to={HOME[role]} replace />
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault()
+    const r = signIn(phone)
+    if (r) navigate(HOME[r], { replace: true })
+    else setError(phone.trim() ? 'هذا الرقم غير مسجّل. جرّب أحد الحسابات التجريبية.' : 'أدخل رقم الهاتف.')
+  }
+
   return (
     <div className="flex min-h-[calc(100dvh-44px)] flex-col px-6 pb-8">
       <div className="flex flex-1 flex-col items-center pt-6 text-center">
@@ -25,8 +43,23 @@ export function Entry() {
         </div>
       </div>
       <div className="flex flex-col gap-3 pt-4">
-        <Button to="/customer" className="w-full">أنا مشترك</Button>
-        <Button to="/owner" variant="outline" className="w-full">أنا صاحب مولدة</Button>
+        <form onSubmit={submit} noValidate className="flex flex-col gap-3">
+          <label htmlFor="phone" className="text-sm font-semibold">رقم الهاتف</label>
+          <input id="phone" name="phone" type="tel" inputMode="tel" autoComplete="tel" dir="ltr" placeholder="07XX XXX XXXX"
+            value={phone} onChange={(e) => { setPhone(e.target.value); setError('') }}
+            aria-invalid={Boolean(error)} aria-describedby={error ? 'phone-error' : undefined}
+            className="min-h-12 rounded-full bg-card px-5 text-center text-lg font-semibold tracking-wider ring-1 ring-line outline-none placeholder:text-muted focus:ring-2 focus:ring-primary" />
+          {error && <p id="phone-error" role="alert" className="text-center text-sm text-overdue">{error}</p>}
+          <Button type="submit" className="w-full">تسجيل الدخول</Button>
+        </form>
+        <div className="flex flex-wrap items-center justify-center gap-x-1 text-sm text-muted">
+          حسابات تجريبية:
+          {DEMO_ACCOUNTS.map((a) => (
+            <Button key={a.phone} variant="text" size="sm" onClick={() => { setPhone(a.phone); setError('') }}>
+              {a.label} <span dir="ltr">{a.phone}</span>
+            </Button>
+          ))}
+        </div>
         {isMock && (
           <Button variant="text" size="sm" className="self-center" onClick={resetDemo}>
             إعادة ضبط البيانات
@@ -46,10 +79,6 @@ function Notice({ title, body }: { title: string; body: string }) {
     </div>
   )
 }
-
-export const OwnerStub = () => (
-  <Notice title="واجهة صاحب المولدة قيد التطوير" body="هذا الجزء يعمل عليه فريق آخر وسيكون متاحاً قريباً." />
-)
 
 export const NotFound = () => (
   <Notice title="الصفحة غير موجودة" body="الرابط الذي فتحته غير صحيح أو لم يعد متاحاً." />

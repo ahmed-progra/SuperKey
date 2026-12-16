@@ -6,6 +6,7 @@ import { LogoMark } from './art'
 import { ripple } from './effects'
 import { AlertIcon, BackIcon, CloseIcon } from './icons'
 import { errorMessage, formatAmount } from './format'
+import { signOut } from './session'
 import { useBack } from './useBack'
 
 const cx = (...c: (string | false | undefined)[]) => c.filter(Boolean).join(' ')
@@ -117,7 +118,7 @@ export function MiniAppBar() {
         <LogoMark className="size-6" />
         أمبيري
       </span>
-      <Link to="/" aria-label="إغلاق التطبيق المصغر"
+      <Link to="/" replace onClick={signOut} aria-label="تسجيل الخروج" title="تسجيل الخروج"
         className="grid size-11 place-items-center rounded-full text-muted active:bg-line/60">
         <span className="grid size-8 place-items-center rounded-full bg-card shadow-soft"><CloseIcon size={16} /></span>
       </Link>
