@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ownerApi, type Bill, type OwnerBillFilter } from '../../api'
+import { BILLS, countAr } from '../../shared/count'
 import { errorMessage, formatAmount, formatDate, formatMonth, lineLabel, thisMonth } from '../../shared/format'
 import { BellIcon, BillIcon, CoinsIcon, PlusIcon, SearchIcon } from '../../shared/icons'
 import { Banner, Button, Chips, DetailRow, EmptyState, ErrorState, inputCls, Ltr, Sheet, Skeleton, StatusPill, Toast } from '../../shared/ui'
@@ -53,7 +54,7 @@ export default function Bills() {
         </EmptyState>
       ) : (
         <>
-          <p className="text-sm text-muted">{shown.length} فاتورة · {formatAmount(shown.reduce((a, b) => a + b.total, 0))}</p>
+          <p className="text-sm text-muted">{countAr(shown.length, BILLS)} · {formatAmount(shown.reduce((a, b) => a + b.total, 0))}</p>
           <ListCard>{shown.map((b) => <BillLine key={b.id} bill={b} onClick={() => setOpen(b)} />)}</ListCard>
         </>
       )}

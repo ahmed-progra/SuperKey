@@ -1,6 +1,7 @@
 import { useRef, useState, type DragEvent } from 'react'
 import { ApiError, ownerApi, type ImportResult } from '../../api'
 import { CSV_TEMPLATE, parseSubscribersCsv, type CsvRow } from '../../shared/csv'
+import { countAr, ROWS, SUBSCRIBERS } from '../../shared/count'
 import { errorMessage, lineLabel } from '../../shared/format'
 import { DownloadIcon, UploadIcon } from '../../shared/icons'
 import { Banner, Button, Card, Header, Ltr, Pill } from '../../shared/ui'
@@ -79,7 +80,7 @@ export default function Import() {
       <div className="flex flex-col gap-4 px-5 pb-8">
         {result && (
           <Banner tone="paid">
-            تم استيراد {result.imported} مشتركاً{result.skipped > 0 && `، وتُخطّي ${result.skipped} صفاً`}.
+            {result.imported ? `أُضيف ${countAr(result.imported, SUBSCRIBERS)}` : 'لم يُضف أي مشترك'}{result.skipped > 0 && `، وتُخطّي ${countAr(result.skipped, ROWS)}`}.
             {result.errors.length > 0 && <span className="mt-1 block text-xs">{result.errors.slice(0, 5).map((e) => `الصف ${e.row}: ${e.message}`).join(' · ')}</span>}
           </Banner>
         )}

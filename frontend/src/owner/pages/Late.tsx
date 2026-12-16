@@ -49,7 +49,7 @@ export default function Late() {
               <StatTile label="فواتير متأخرة" value={String(data.length)} tone="overdue" />
               <StatTile label="المبلغ المتأخر" value={formatAmount(data.reduce((a, b) => a + b.total, 0))} tone="overdue" />
             </div>
-            {failed > 0 && <Banner tone="overdue" alert>تعذّر إرسال {failed} تذكير. حاول مرة أخرى.</Banner>}
+            {failed > 0 && <Banner tone="overdue" alert>تعذّر إرسال بعض التذكيرات ({failed}). حاول مرة أخرى.</Banner>}
             <label className="flex min-h-11 items-center gap-3 text-sm font-semibold">
               <input type="checkbox" checked={all} onChange={() => setPicked(all ? [] : ids)} className="size-5 accent-primary" />
               تحديد الكل

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ownerApi, type IssueResult, type Line } from '../../api'
+import { BILLS, countAr } from '../../shared/count'
 import { addMonths, errorMessage, formatAmount, formatMonth, lineLabel, thisMonth } from '../../shared/format'
 import { Banner, Button, Card, Chips, DetailRow, ErrorState, Field, Header, inputCls, Sheet, Skeleton } from '../../shared/ui'
 import { useAsync } from '../../shared/useAsync'
@@ -60,8 +61,8 @@ export default function IssueBills() {
       <div className="flex flex-col gap-4 px-5 pb-8">
         {result && (
           <Banner tone="paid">
-            صدرت {result.issued} فاتورة لشهر {formatMonth(month)} بمبلغ {formatAmount(result.total_amount)}
-            {result.skipped > 0 && `، وتُخطّي ${result.skipped} مشتركاً لديه فاتورة`}.
+            صدرت {countAr(result.issued, BILLS)} لشهر {formatMonth(month)} بمبلغ {formatAmount(result.total_amount)}
+            {result.skipped > 0 && `، وتُخطّي من لديه فاتورة (${result.skipped})`}.
           </Banner>
         )}
         <Chips label="شهر الفاتورة" options={[thisMonth(), addMonths(thisMonth(), 1)].map((m) => ({ value: m, label: formatMonth(m) }))}
@@ -84,15 +85,15 @@ export default function IssueBills() {
         </Card>
 
         <Card className="px-4">
-          <DetailRow label="فواتير جديدة">{pending.length} من {data.subscribers.length} مشترك</DetailRow>
+          <DetailRow label="فواتير جديدة">{pending.length} من {data.subscribers.length}</DetailRow>
           <DetailRow label="الخط الذهبي">{formatAmount(amps('golden') * price('golden'))}</DetailRow>
           <DetailRow label="الخط العادي">{formatAmount(amps('normal') * price('normal'))}</DetailRow>
           <DetailRow label="الإجمالي المتوقع" last><span className="text-lg font-bold text-primary">{formatAmount(total)}</span></DetailRow>
         </Card>
 
-        {billed.size > 0 && <Banner tone="unpaid">صدرت فواتير {billed.size} مشترك لهذا الشهر؛ سيُصدر للباقين فقط.</Banner>}
+        {billed.size > 0 && <Banner tone="unpaid">صدرت فواتير {billed.size} من المشتركين لهذا الشهر؛ سيُصدر للباقين فقط.</Banner>}
         <Button className="w-full" disabled={!valid} onClick={() => setConfirm(true)}>
-          إصدار {pending.length} فاتورة
+          إصدار الفواتير ({pending.length})
         </Button>
         </>)}
         {!pending.length && <Button to={`/owner/bills`} variant="outline" className="w-full">عرض الفواتير</Button>}
@@ -135,7 +136,7 @@ export default function IssueBills() {
           {(close) => (
             <div className="flex flex-col gap-4">
               <p className="text-center text-sm leading-7 text-muted">
-                سيُصدر <b className="text-ink">{pending.length}</b> فاتورة لشهر <b className="text-ink">{formatMonth(month)}</b> بإجمالي <b className="text-ink">{formatAmount(total)}</b>. لا تتكرر فاتورة المشترك في الشهر نفسه.
+                ستصدر <b className="text-ink">{countAr(pending.length, BILLS)}</b> لشهر <b className="text-ink">{formatMonth(month)}</b> بإجمالي <b className="text-ink">{formatAmount(total)}</b>. لا تتكرر فاتورة المشترك في الشهر نفسه.
               </p>
               {err && <Banner tone="overdue" alert>{err}</Banner>}
               <Button className="w-full" loading={busy} onClick={() => run(close)}>{busy ? 'جارٍ الإصدار…' : 'نعم، أصدر الفواتير'}</Button>

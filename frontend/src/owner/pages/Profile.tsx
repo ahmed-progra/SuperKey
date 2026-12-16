@@ -1,4 +1,5 @@
 import { ownerApi } from '../../api'
+import { countAr, SUBSCRIBERS } from '../../shared/count'
 import { formatAmount } from '../../shared/format'
 import { Link } from 'react-router-dom'
 import { clearRole } from '../../shared/session'
@@ -24,7 +25,7 @@ export default function Profile() {
               </div>
               <Card className="px-4">
                 <DetailRow label="المشتركون">{subs.length}</DetailRow>
-                <DetailRow label="الخط الذهبي">{subs.filter((x) => x.line === 'golden').length} مشترك</DetailRow>
+                <DetailRow label="الخط الذهبي">{countAr(subs.filter((x) => x.line === 'golden').length, SUBSCRIBERS)}</DetailRow>
                 <DetailRow label="مجموع الأمبيرات">{subs.reduce((a, x) => a + x.amps, 0)} أمبير</DetailRow>
                 <DetailRow label="جباية الشهر" last>{formatAmount(s.collected_amount)}</DetailRow>
               </Card>

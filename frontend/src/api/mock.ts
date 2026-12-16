@@ -16,6 +16,7 @@ import {
   type SubscriberInput,
 } from './types.ts'
 import { isValidPhone, normalizePhone, parseSubscribersCsv } from '../shared/csv.ts'
+import { BILLS, countAr, ROWS, SUBSCRIBERS } from '../shared/count.ts'
 
 interface Sub { id: number; name: string; phone: string; amps: number; line: Line }
 interface BillRow { id: number; code: string; subscriber_id: number; month: string; amps: number; line: Line; price_per_amp: number; total: number; issued_at: string; due_date: string; status: BillStatus }
@@ -99,7 +100,7 @@ function seed(today: Date): Db {
   })
   const issued = db.bills.filter((b) => b.month === db.bills.at(-1)!.month)
   db.ownerNotifications.push({ id: 1, type: 'system', title: 'تم إصدار الفواتير',
-    body: `صدرت ${issued.length} فاتورة لشهر ${issued[0].month.replace('-', '/')} بمبلغ ${money(issued.reduce((a, b) => a + b.total, 0))}`,
+    body: `صدرت ${countAr(issued.length, BILLS)} لشهر ${issued[0].month.replace('-', '/')} بمبلغ ${money(issued.reduce((a, b) => a + b.total, 0))}`,
     is_read: false, created_at: issued[0].issued_at })
   // `!`: the seed above always gives customer 1 an unpaid current bill.
   const mine = db.bills.find((b) => b.subscriber_id === ME && b.status === 'unpaid')!
@@ -260,7 +261,7 @@ export function createMock(now: () => Date = () => new Date(), persist = typeof 
             db.subscribers.push({ id: nextId(db.subscribers), name: r.name, phone: r.phone, amps: r.amps, line: r.line })
             imported++
           }
-          if (imported) ownerNote('import', 'اكتمل استيراد المشتركين', `أُضيف ${imported} مشتركاً${errors.length ? ` وتُخطّي ${errors.length} صفاً` : ''}`)
+          if (imported) ownerNote('import', 'اكتمل استيراد المشتركين', `أُضيف ${countAr(imported, SUBSCRIBERS)}${errors.length ? ` وتُخطّي ${countAr(errors.length, ROWS)}` : ''}`)
           save()
           return { imported, skipped: errors.length, errors }
         }, 600),
@@ -289,7 +290,7 @@ export function createMock(now: () => Date = () => new Date(), persist = typeof 
           notify(db, s.id, 'bill_issued', `صدرت فاتورة شهر ${Number(month.slice(5))}`,
             `مبلغ ${money(bill.total)}، تاريخ الاستحقاق ${bill.due_date.replaceAll('-', '/')}`, bill.id, bill.issued_at)
         }
-        if (issued) ownerNote('system', 'تم إصدار الفواتير', `صدرت ${issued} فاتورة لشهر ${month.replace('-', '/')} بمبلغ ${money(total)}`)
+        if (issued) ownerNote('system', 'تم إصدار الفواتير', `صدرت ${countAr(issued, BILLS)} لشهر ${month.replace('-', '/')} بمبلغ ${money(total)}`)
         save()
         return { issued, skipped, total_amount: total }
       }, 700),
