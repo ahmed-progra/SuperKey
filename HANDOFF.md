@@ -1,6 +1,6 @@
 # HANDOFF — Amperi frontend (customer + owner, one app)
 
-_Last updated: 2026-12-16 (unify pass, branch `unify`)_
+_Last updated: 2026-12-16 (final readiness check, branch `final-fixes`)_
 
 ## What was built
 
@@ -49,7 +49,7 @@ Env (optional, see `frontend/.env.example`; `.env` files are gitignored): `VITE_
 cd frontend && npm install && npm run dev     # http://localhost:5173 (mock by default)
 ```
 
-Real backend: put `VITE_USE_MOCK=false` and `VITE_API_URL=http://localhost:8000` in `frontend/.env.local` (gitignored) and restart `npm run dev`. The backend (Teammate 3) is not in this repo yet; when it lands, run the contract check in README Section 9 against it before trusting the client.
+Real backend: put `VITE_USE_MOCK=false` and `VITE_API_URL=http://localhost:8000` in `frontend/.env.local` (gitignored) and restart `npm run dev`. The backend (Teammate 3) is not in this repo yet; when it lands, check it against `docs/API_CHECKLIST.md` (every call the client makes, and the open gaps) before trusting the client.
 
 ### Routes
 
@@ -156,13 +156,16 @@ Customer and owner are **one app**: one `package.json`, Vite config, router (`sr
 
 - Repo: https://github.com/ahmed-progra/SuperKey
 - Customer stage: `main` @ `5a3682b`
-- Unify pass: branch `unify` (pushed with `git push -u origin unify`, not merged; goes into `main` through a PR)
+- Unify pass: branch `unify`, merged into `main` through PR #1 (`bc116ed`)
+- Final readiness check: branch `final-fixes` (pull request into `main`)
 
 ## Team workflow
 
 - **Teammate 2 (Owner interface):** the zip's screens now live in `frontend/src/owner/` on the shared API layer and design (see "Unify pass"). The zip's own API docs in `docs/owner/` describe the old `/api/generators/me/...` contract and are kept for reference only; README Section 9 is the contract.
 - **Teammate 3 (Backend):** branch `backend`. Code in `backend/`. The README Section 9 API contract is final: errors as `{error:{code,message}}`, datetimes in Baghdad local time with no `Z` (or `+03:00`), CORS allowing `http://localhost:5173`.
 - **No direct pushes to `main`.** Every change goes in through a Pull Request.
+
+Both notes below are also in `docs/TEAM_NOTES.md`, ready to send.
 
 ### Note for teammate 2 (owner side)
 
