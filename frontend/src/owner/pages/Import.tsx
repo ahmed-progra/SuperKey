@@ -1,5 +1,5 @@
 import { useRef, useState, type DragEvent } from 'react'
-import { ownerApi, type ImportResult } from '../../api'
+import { ApiError, ownerApi, type ImportResult } from '../../api'
 import { CSV_TEMPLATE, parseSubscribersCsv, type CsvRow } from '../../shared/csv'
 import { errorMessage, lineLabel } from '../../shared/format'
 import { DownloadIcon, UploadIcon } from '../../shared/icons'
@@ -51,7 +51,8 @@ export default function Import() {
         return { ...r, state: 'valid', message: '' }
       }))
     } catch (e) {
-      setFileError(errorMessage(e, 'تعذّرت قراءة الملف.'))
+      // An ApiError came from the duplicate check (server), not from reading the file.
+      setFileError(e instanceof ApiError ? errorMessage(e, 'تعذّر الاتصال بالخادم لمعاينة الملف. تحقّق من الاتصال وحاول مرة أخرى.') : 'تعذّرت قراءة الملف.')
     } finally {
       setReading(false)
     }
