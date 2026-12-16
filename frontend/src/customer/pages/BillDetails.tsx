@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { useParams } from 'react-router-dom'
 import { api, type Bill } from '../../api'
+import { GeneratorArt } from '../../shared/art'
 import { formatAmount, formatDate, formatMonth, lineLabel } from '../../shared/format'
 import { BoltIcon, CableIcon, CalendarIcon, CoinsIcon, HashIcon, ShareIcon } from '../../shared/icons'
 import { AmountText, Button, Card, ErrorState, Header, InfoRow, Ltr, Skeleton, StatusPill, Toast } from '../../shared/ui'
@@ -37,8 +38,8 @@ export function BillDetailsView({ bill, children }: { bill: Bill; children?: Rea
   return (
     <div className="flex flex-col gap-5 px-5 pb-8">
       <div className="flex flex-col items-center text-center">
-        <div className="grid h-40 w-full place-items-center rounded-card bg-linear-to-b from-primary-50/70 to-page">
-          <img src="/assets/generator.png" alt="صورة المولدة" className="h-32 object-contain img-soft" />
+        <div className="grid h-44 w-full place-items-center rounded-card bg-linear-to-b from-primary-50/70 to-page">
+          <GeneratorArt className="h-40" />
         </div>
         <h2 className="mt-3 text-lg font-bold">{bill.generator_name}</h2>
         <p className="text-sm text-muted">فاتورة {formatMonth(bill.month)} · {bill.subscriber_name}</p>
@@ -52,7 +53,7 @@ export function BillDetailsView({ bill, children }: { bill: Bill; children?: Rea
         <InfoRow icon={<CableIcon size={16} />} label="نوع الخط" value={lineLabel(bill.line)} />
         <InfoRow icon={<CalendarIcon size={16} />} label="تاريخ الاستحقاق"
           value={<span className={bill.is_overdue ? 'text-overdue' : ''}>{formatDate(bill.due_date)}</span>} />
-        <InfoRow icon={<HashIcon size={16} />} label="رقم الفاتورة" value={<Ltr>{bill.code}</Ltr>} />
+        <InfoRow icon={<HashIcon size={16} />} label="رمز الفاتورة" value={<Ltr>{bill.code}</Ltr>} />
       </Card>
 
       {children && <div className="flex flex-col gap-3">{children}</div>}
@@ -73,7 +74,7 @@ const billShareText = (b: Bill) =>
 export function BillDetailsSkeleton() {
   return (
     <div className="flex flex-col items-center gap-3 px-5" aria-busy="true" aria-label="جارٍ التحميل">
-      <Skeleton className="h-40 w-full rounded-card" />
+      <Skeleton className="h-44 w-full rounded-card" />
       <Skeleton className="h-5 w-48" />
       <Skeleton className="h-6 w-24 rounded-full" />
       <Skeleton className="h-9 w-40" />

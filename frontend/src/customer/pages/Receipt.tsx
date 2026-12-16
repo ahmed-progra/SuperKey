@@ -10,7 +10,7 @@ import { SuccessCheck } from '../components/parts'
 export default function Receipt() {
   const id = Number(useParams().id)
   const justPaid = Boolean((useLocation().state as { justPaid?: boolean } | null)?.justPaid)
-  const { data: r, error, reload } = useAsync(() => api.getReceipt(id), id)
+  const { data: receipt, error, reload } = useAsync(() => api.getReceipt(id), id)
   const { share, toast } = useShare()
 
   return (
@@ -19,7 +19,7 @@ export default function Receipt() {
       <div className="flex flex-col gap-5 px-5 pb-8">
         {error ? (
           <ErrorState error={error} onRetry={reload} />
-        ) : !r ? (
+        ) : !receipt ? (
           <div className="flex flex-col items-center gap-3 pt-6" aria-busy="true" aria-label="جارٍ التحميل">
             <Skeleton className="size-28 rounded-full" />
             <Skeleton className="h-7 w-44" />
@@ -33,38 +33,38 @@ export default function Receipt() {
               <SuccessCheck />
               <h1 className="mt-1 text-2xl font-bold">تم الدفع بنجاح!</h1>
               <p className="mt-2 max-w-[300px] text-base leading-7 text-muted">
-                تم دفع اشتراك {r.generator_name} بمبلغ{' '}
-                <span className="font-bold whitespace-nowrap text-ink">{formatAmount(r.amount)}</span>
+                تم دفع اشتراك {receipt.generator_name} بمبلغ{' '}
+                <span className="font-bold whitespace-nowrap text-ink">{formatAmount(receipt.amount)}</span>
               </p>
             </div>
 
             <div className="grid grid-cols-2 rounded-inner bg-card py-4 text-center ring-1 ring-inset ring-line">
               <div className="border-e border-line">
                 <p className="text-xs text-muted">رقم الوصل</p>
-                <p className="mt-1 font-bold"><Ltr>{r.receipt_no}</Ltr></p>
+                <p className="mt-1 font-bold"><Ltr>{receipt.receipt_no}</Ltr></p>
               </div>
               <div>
                 <p className="text-xs text-muted">التاريخ</p>
-                <p className="mt-1 font-bold">{formatDate(r.paid_at)}</p>
+                <p className="mt-1 font-bold">{formatDate(receipt.paid_at)}</p>
               </div>
             </div>
 
             <Card className="px-4 py-1">
-              <DetailRow label="رقم العملية"><Ltr>{r.transaction_no}</Ltr></DetailRow>
-              <DetailRow label="رقم الفاتورة"><Ltr>{r.bill_code}</Ltr></DetailRow>
-              <DetailRow label="الشهر">{formatMonth(r.month)}</DetailRow>
-              <DetailRow label="المشترك">{r.subscriber_name}</DetailRow>
-              {r.paid_by_name && <DetailRow label="دفعها">{r.paid_by_name} (عن أهلي)</DetailRow>}
-              <DetailRow label="الأمبيرات">{r.amps} أمبير · {lineLabel(r.line)}</DetailRow>
-              <DetailRow label="سعر الأمبير">{formatAmount(r.price_per_amp)}</DetailRow>
-              <DetailRow label="طريقة الدفع">{methodLabel(r.method)}</DetailRow>
-              <DetailRow label="الوقت" last><Ltr>{r.paid_at.slice(11, 16)}</Ltr></DetailRow>
+              <DetailRow label="رقم العملية"><Ltr>{receipt.transaction_no}</Ltr></DetailRow>
+              <DetailRow label="رمز الفاتورة"><Ltr>{receipt.bill_code}</Ltr></DetailRow>
+              <DetailRow label="الشهر">{formatMonth(receipt.month)}</DetailRow>
+              <DetailRow label="المشترك">{receipt.subscriber_name}</DetailRow>
+              {receipt.paid_by_name && <DetailRow label="دفعها">{receipt.paid_by_name} (عن أهلي)</DetailRow>}
+              <DetailRow label="الأمبيرات">{receipt.amps} أمبير · {lineLabel(receipt.line)}</DetailRow>
+              <DetailRow label="سعر الأمبير">{formatAmount(receipt.price_per_amp)}</DetailRow>
+              <DetailRow label="طريقة الدفع">{methodLabel(receipt.method)}</DetailRow>
+              <DetailRow label="الوقت" last><Ltr>{receipt.paid_at.slice(11, 16)}</Ltr></DetailRow>
             </Card>
 
             <div className="flex flex-col gap-3">
               <Button to="/customer" className="w-full">حسناً</Button>
               <Button variant="outline" className="w-full" icon={<ShareIcon size={18} />}
-                onClick={() => share('وصل أمبيري', receiptShareText(r))}>
+                onClick={() => share('وصل أمبيري', receiptShareText(receipt))}>
                 مشاركة الوصل
               </Button>
             </div>
@@ -76,13 +76,13 @@ export default function Receipt() {
   )
 }
 
-const receiptShareText = (r: ReceiptT) =>
+const receiptShareText = (receipt: ReceiptT) =>
   [
-    `وصل دفع: ${r.generator_name}`,
-    `رقم الوصل: ${r.receipt_no}`,
-    `رقم العملية: ${r.transaction_no}`,
-    `المشترك: ${r.subscriber_name}`,
-    `الشهر: ${formatMonth(r.month)}`,
-    `المبلغ: ${formatAmount(r.amount)}`,
-    `التاريخ: ${formatDate(r.paid_at)}`,
+    `وصل دفع: ${receipt.generator_name}`,
+    `رقم الوصل: ${receipt.receipt_no}`,
+    `رقم العملية: ${receipt.transaction_no}`,
+    `المشترك: ${receipt.subscriber_name}`,
+    `الشهر: ${formatMonth(receipt.month)}`,
+    `المبلغ: ${formatAmount(receipt.amount)}`,
+    `التاريخ: ${formatDate(receipt.paid_at)}`,
   ].join('\n')

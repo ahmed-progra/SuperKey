@@ -3,10 +3,10 @@ import { useNavigate } from 'react-router-dom'
 import { api, type AppNotification } from '../../api'
 import { formatDate } from '../../shared/format'
 import { AlertIcon, BellIcon, BillIcon, CalendarIcon, CheckIcon } from '../../shared/icons'
-import { Card, EmptyState, ErrorState, Header, Skeleton } from '../../shared/ui'
+import { EmptyState, ErrorState, Header, Skeleton } from '../../shared/ui'
 import { useAsync } from '../../shared/useAsync'
 
-const TYPE = {
+const NOTIFICATION_STYLE = {
   bill_issued: { icon: BillIcon, cls: 'bg-primary-50 text-primary' },
   due_soon: { icon: CalendarIcon, cls: 'bg-unpaid-bg text-unpaid' },
   reminder: { icon: AlertIcon, cls: 'bg-overdue-bg text-overdue' },
@@ -37,24 +37,23 @@ export default function Notifications() {
         ) : data.length === 0 ? (
           <EmptyState icon={<BellIcon size={28} />} title="لا توجد إشعارات" body="سنخبرك هنا عند صدور فاتورة جديدة أو اقتراب موعد الدفع." />
         ) : (
-          <ul className="flex flex-col gap-3">
+          <ul className="stagger flex flex-col gap-3">
             {data.map((n) => {
               const unread = !n.is_read && !readIds.includes(n.id)
-              const { icon: Icon, cls } = TYPE[n.type]
+              const { icon: Icon, cls } = NOTIFICATION_STYLE[n.type] ?? NOTIFICATION_STYLE.bill_issued // unknown type from the API must not crash the list
               return (
                 <li key={n.id}>
-                  <button type="button" onClick={() => open(n)} className="block w-full rounded-card text-start focus-visible:outline-2 focus-visible:outline-primary">
-                    <Card className={`flex gap-3 p-4 ${unread ? 'ring-2 ring-primary-50' : ''}`}>
-                      <span className={`grid size-10 shrink-0 place-items-center rounded-full ${cls}`}><Icon size={19} /></span>
-                      <div className="min-w-0 flex-1">
-                        <p className="flex items-center gap-2 font-bold">
+                  <button type="button" onClick={() => open(n)}
+                    className={`pressable flex w-full gap-3 rounded-card bg-card p-4 text-start shadow-soft ${unread ? 'ring-2 ring-primary-50' : ''}`}>
+                      <span className={`grid size-11 shrink-0 place-items-center rounded-full ${cls}`}><Icon size={20} /></span>
+                      <span className="block min-w-0 flex-1">
+                        <span className="flex items-center gap-2 font-bold">
                           {n.title}
                           {unread && <><span aria-hidden="true" className="size-2 rounded-full bg-overdue" /><span className="sr-only">غير مقروء</span></>}
-                        </p>
-                        <p className="mt-0.5 text-sm leading-6 text-muted">{n.body}</p>
-                        <p className="mt-1 text-xs text-muted">{formatDate(n.created_at)}</p>
-                      </div>
-                    </Card>
+                        </span>
+                        <span className="mt-0.5 block text-sm leading-6 text-muted">{n.body}</span>
+                        <span className="mt-1 block text-xs text-muted">{formatDate(n.created_at)}</span>
+                      </span>
                   </button>
                 </li>
               )

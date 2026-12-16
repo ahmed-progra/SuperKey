@@ -3,7 +3,8 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { api, ApiError } from '../../api'
 import { errorMessage, formatMonth } from '../../shared/format'
 import { ShieldIcon } from '../../shared/icons'
-import { AmountText, Button, DetailRow, ErrorState, Header, Sheet } from '../../shared/ui'
+import { AmountText, Banner, Button, DetailRow, ErrorState, Header, Sheet } from '../../shared/ui'
+import { sparkAt } from '../../shared/effects'
 import { useAsync } from '../../shared/useAsync'
 import { useBack } from '../../shared/useBack'
 import { BillDetailsSkeleton, BillDetailsView } from './BillDetails'
@@ -45,41 +46,40 @@ export default function PayConfirm() {
       ) : (
         <>
           <BillDetailsView bill={bill} />
-          <Sheet title="تأكيد الدفع عبر سوبر كي" onClose={close}>
-            <div className="rounded-card bg-card px-4 py-1 shadow-soft">
-              <DetailRow label="المستفيد">
-                <span className="flex flex-col items-end">
-                  <span>{bill.generator_name}</span>
-                  <span className="flex items-center gap-1 text-xs font-medium text-paid">
-                    <ShieldIcon size={14} /> مستفيد موثّق · {bill.owner_name}
-                  </span>
-                </span>
-              </DetailRow>
-              <DetailRow label="المشترك">{bill.subscriber_name}</DetailRow>
-              <DetailRow label="الشهر">{formatMonth(bill.month)}</DetailRow>
-              <DetailRow label="المبلغ" last><AmountText value={bill.total} size="lg" className="text-primary" /></DetailRow>
-            </div>
+          <Sheet title="تأكيد الدفع عبر سوبر كي" onClose={close} dismissible={!paying}>
+            {(animateClose) => (
+              <>
+                <div className="rounded-card bg-card px-4 py-1 shadow-soft">
+                  <DetailRow label="المستفيد">
+                    <span className="flex flex-col items-end">
+                      <span>{bill.generator_name}</span>
+                      <span className="flex items-center gap-1 text-xs font-medium text-paid">
+                        <ShieldIcon size={14} /> مستفيد موثّق · {bill.owner_name}
+                      </span>
+                    </span>
+                  </DetailRow>
+                  <DetailRow label="المشترك">{bill.subscriber_name}</DetailRow>
+                  <DetailRow label="الشهر">{formatMonth(bill.month)}</DetailRow>
+                  <DetailRow label="المبلغ" last><AmountText value={bill.total} size="lg" className="text-primary" /></DetailRow>
+                </div>
 
-            <p className="mt-3 rounded-inner bg-unpaid-bg px-4 py-3 text-center text-sm font-medium text-unpaid">
-              دفع تجريبي — لا يتم خصم أموال حقيقية
-            </p>
+                <Banner tone="unpaid" className="mt-3">دفع تجريبي، لا تُخصم أموال حقيقية</Banner>
 
-            {(payError || bill.status !== 'unpaid') && (
-              <p role="alert" className="mt-3 rounded-inner bg-overdue-bg px-4 py-3 text-center text-sm font-medium text-overdue">
-                {payError ?? 'هذه الفاتورة مدفوعة مسبقاً'}
-              </p>
+                {payError ? <Banner tone="overdue" alert className="mt-3">{payError}</Banner>
+                  : bill.status !== 'unpaid' && <Banner tone="paid" className="mt-3">هذه الفاتورة مدفوعة مسبقاً</Banner>}
+
+                <div className="mt-5 flex flex-col gap-2">
+                  {bill.status === 'unpaid' ? (
+                    <Button className="w-full" loading={paying} onClick={(e) => { sparkAt(e); confirm() }}>
+                      {paying ? 'جارٍ الدفع…' : 'تأكيد الدفع'}
+                    </Button>
+                  ) : (
+                    <Button className="w-full" onClick={() => navigate(`/customer/bills/${id}`, { replace: true })}>عرض الفاتورة</Button>
+                  )}
+                  <Button variant="text" className="w-full" disabled={paying} onClick={animateClose}>إلغاء</Button>
+                </div>
+              </>
             )}
-
-            <div className="mt-5 flex flex-col gap-2">
-              {bill.status === 'unpaid' ? (
-                <Button className="w-full" loading={paying} onClick={confirm}>
-                  {paying ? 'جارٍ الدفع…' : 'تأكيد الدفع'}
-                </Button>
-              ) : (
-                <Button className="w-full" onClick={() => navigate(`/customer/bills/${id}`, { replace: true })}>عرض الفاتورة</Button>
-              )}
-              <Button variant="text" className="w-full" disabled={paying} onClick={close}>إلغاء</Button>
-            </div>
           </Sheet>
         </>
       )}

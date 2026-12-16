@@ -7,7 +7,7 @@ import { CurrentBillCard, DueHeroCard, HomeHeader, PaymentsChart } from '../comp
 
 export default function Home() {
   const { data, error, reload } = useAsync(() =>
-    Promise.all([api.getProfile(), api.getBills(), api.getNotifications()]),
+    Promise.all([api.getProfile(), api.getBills(), api.getNotifications().catch(() => [])] /* badge only: never blank Home */),
   )
 
   if (error) return <div className="px-5 pt-4"><ErrorState error={error} onRetry={reload} /></div>
@@ -18,7 +18,7 @@ export default function Home() {
   const unread = notifications.filter((n) => !n.is_read).length
 
   return (
-    <div className="flex flex-col gap-6 px-5">
+    <div className="stagger flex flex-col gap-6 px-5">
       <div>
         <HomeHeader name={profile.name} unread={unread} />
         <DueHeroCard bill={current} />

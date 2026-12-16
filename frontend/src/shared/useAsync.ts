@@ -28,3 +28,13 @@ export function useAsync<T>(fn: () => Promise<T>, key: string | number = '') {
   const reload = useCallback(() => setTick((t) => t + 1), [])
   return { data: fresh?.data, error: fresh?.error, reload }
 }
+
+/** `value`, but only after it stopped changing for `ms` (search boxes). */
+export function useDebounced<T>(value: T, ms = 250) {
+  const [v, setV] = useState(value)
+  useEffect(() => {
+    const t = setTimeout(() => setV(value), ms)
+    return () => clearTimeout(t)
+  }, [value, ms])
+  return v
+}

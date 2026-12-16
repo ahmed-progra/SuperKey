@@ -1,57 +1,74 @@
+import { Link, Navigate } from 'react-router-dom'
 import { isMock, resetMockData } from '../api'
-import { Button, Card } from './ui'
+import { GeneratorArt, LogoMark } from './art'
+import { BoltIcon, ForwardIcon, HomeIcon } from './icons'
+import { clearRole, getRole, HOME, setRole, type Role } from './session'
+import { Button, EmptyState } from './ui'
 
-/** Demo only: restore the mock seed (e.g. after paying the demo bill). */
+/** Demo only: restore the shared mock seed for both sides. */
 function resetDemo() {
   if (!window.confirm('إعادة بيانات العرض التجريبي إلى حالتها الأولى؟')) return
   resetMockData()
+  clearRole()
   window.location.reload()
 }
 
-/** Entry `/`: the board's welcome screen. */
+const ROLES: { role: Role; title: string; body: string; icon: typeof HomeIcon }[] = [
+  { role: 'customer', title: 'أنا مشترك', body: 'فواتيري، الدفع عبر سوبر كي، الإيصالات', icon: HomeIcon },
+  { role: 'owner', title: 'أنا صاحب المولدة', body: 'المشتركون، إصدار الفواتير، التحصيل', icon: BoltIcon },
+]
+
+/** Entry `/`: pick a side. The choice is remembered, so the app reopens on it until «تبديل الحساب». */
 export function Entry() {
+  const role = getRole()
+  if (role) return <Navigate to={HOME[role]} replace />
+
   return (
-    <main className="flex min-h-[calc(100dvh-44px)] flex-col px-6 pb-8">
+    <div className="flex min-h-[calc(100dvh-44px)] flex-col px-6 pb-8">
       <div className="flex flex-1 flex-col items-center pt-6 text-center">
-        <img src="/assets/logo-mark.png" alt="" className="size-24 rounded-card object-contain shadow-soft" />
+        <span className="grid size-24 place-items-center rounded-card bg-card shadow-soft"><LogoMark className="size-16" /></span>
         <h1 className="mt-3 text-display leading-tight font-bold text-primary">أمبيري</h1>
         <p className="mt-2 max-w-[280px] text-lg leading-8 text-ink/85">
           دفع اشتراك المولدات الأهلية بسهولة وأمان عبر سوبر كي
         </p>
-        <div className="relative mt-10 grid w-full place-items-center py-4">
+        <div className="relative mt-8 grid w-full place-items-center py-2">
           <span aria-hidden="true" className="absolute inset-x-6 bottom-0 h-16 rounded-full bg-primary-50 blur-xl" />
-          <img src="/assets/generator.png" alt="مولدة كهرباء أهلية" className="relative w-[78%] max-w-[270px] object-contain img-soft" />
+          <GeneratorArt className="relative w-[64%] max-w-[230px]" />
         </div>
       </div>
-      <div className="flex flex-col gap-3 pt-4">
-        <Button to="/customer" className="w-full">أنا مشترك</Button>
-        <Button to="/owner" variant="outline" className="w-full">أنا صاحب مولدة</Button>
+      <nav aria-label="اختر نوع الحساب" className="flex flex-col gap-3 pt-6">
+        {ROLES.map(({ role, title, body, icon: Icon }) => (
+          <Link key={role} to={HOME[role]} replace onClick={() => setRole(role)}
+            className="pressable flex min-h-20 items-center gap-4 rounded-card bg-card p-4 text-start shadow-soft">
+            <span className={`grid size-12 shrink-0 place-items-center rounded-full ${role === 'owner' ? 'bg-primary text-gold' : 'bg-primary-50 text-primary'}`}>
+              <Icon size={24} />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-lg font-bold">{title}</span>
+              <span className="block text-sm text-muted">{body}</span>
+            </span>
+            <ForwardIcon size={20} className="shrink-0 text-muted" />
+          </Link>
+        ))}
         {isMock && (
           <Button variant="text" size="sm" className="self-center" onClick={resetDemo}>
             إعادة ضبط البيانات
           </Button>
         )}
-      </div>
-    </main>
+      </nav>
+    </div>
   )
 }
 
 function Notice({ title, body }: { title: string; body: string }) {
   return (
-    <main className="px-5 pt-16">
-      <Card className="flex flex-col items-center gap-3 px-6 py-10 text-center">
-        <img src="/assets/logo-mark.png" alt="" className="size-16 object-contain" />
-        <h1 className="text-lg font-bold">{title}</h1>
-        <p className="text-sm leading-6 text-muted">{body}</p>
+    <div className="px-5 pt-16">
+      <EmptyState heading icon={<LogoMark className="size-10" />} title={title} body={body}>
         <Button to="/" variant="outline" size="sm">العودة للبداية</Button>
-      </Card>
-    </main>
+      </EmptyState>
+    </div>
   )
 }
-
-export const OwnerStub = () => (
-  <Notice title="واجهة صاحب المولدة — قيد التطوير" body="هذا الجزء يعمل عليه فريق آخر وسيكون متاحاً قريباً." />
-)
 
 export const NotFound = () => (
   <Notice title="الصفحة غير موجودة" body="الرابط الذي فتحته غير صحيح أو لم يعد متاحاً." />

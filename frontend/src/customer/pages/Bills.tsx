@@ -31,7 +31,7 @@ export default function Bills() {
       <div role="group" aria-label="تصفية الفواتير" className="flex gap-2">
         {FILTERS.map((f) => (
           <button key={f.value} type="button" aria-pressed={filter === f.value} onClick={() => setFilter(f.value)}
-            className={`min-h-11 rounded-full px-5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+            className={`min-h-11 rounded-full px-5 text-sm font-semibold transition-[color,background-color,transform] duration-200 ease-(--ease-out) active:scale-97 ${
               filter === f.value ? 'bg-primary text-on-primary' : 'bg-card text-muted shadow-soft'}`}>
             {f.label}
           </button>
@@ -40,13 +40,13 @@ export default function Bills() {
       {error ? (
         <ErrorState error={error} onRetry={reload} />
       ) : !shown ? (
-        [0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-[88px] rounded-card" />)
+        [0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-22 rounded-card" />)
       ) : shown.length === 0 ? (
         <EmptyState icon={<BillIcon size={28} />}
           title={EMPTY[filter]}
           body={filter === 'unpaid' ? 'أحسنت! كل فواتيرك مدفوعة.' : undefined} />
       ) : (
-        <ul className="flex flex-col gap-3">
+        <ul className="stagger flex flex-col gap-3">
           {shown.map((b) => <li key={b.id}><BillRow bill={b} /></li>)}
         </ul>
       )}
