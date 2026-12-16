@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef, useState, type ButtonHTMLAttributes, type PointerEvent, type ReactNode, type Ref } from 'react'
+import { useCallback, useEffect, useRef, useState, type ButtonHTMLAttributes, type ComponentType, type PointerEvent, type ReactNode, type Ref } from 'react'
 import { createPortal } from 'react-dom'
-import { Link } from 'react-router-dom'
+import { Link, NavLink } from 'react-router-dom'
 import type { Bill } from '../api'
 import { LogoMark } from './art'
 import { ripple } from './effects'
@@ -104,6 +104,66 @@ export function DetailRow({ label, children, last }: { label: string; children: 
       <span className="shrink-0 text-sm text-muted">{label}</span>
       <span className="text-end text-sm font-semibold">{children}</span>
     </div>
+  )
+}
+
+export interface Tab { to: string; label: string; icon: ComponentType<{ size?: number; strokeWidth?: number }> }
+
+/** Fixed bottom tab bar; each role passes its own four tabs. */
+export function BottomNav({ tabs }: { tabs: Tab[] }) {
+  return (
+    <nav aria-label="التنقل الرئيسي"
+      className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-app rounded-t-card bg-card pb-[env(safe-area-inset-bottom)] shadow-nav">
+      <ul className="grid grid-cols-4">
+        {tabs.map(({ to, label, icon: Icon }) => (
+          <li key={to}>
+            <NavLink to={to} end
+              className={({ isActive }) =>
+                `flex min-h-16 flex-col items-center justify-center gap-1 text-xs ${isActive ? 'font-bold text-primary' : 'text-muted'}`}>
+              {({ isActive }) => (
+                <>
+                  <span className={`grid h-7 w-12 place-items-center rounded-full ${isActive ? 'bg-primary-50' : ''}`}>
+                    <Icon size={21} strokeWidth={isActive ? 2.2 : 1.8} />
+                  </span>
+                  {label}
+                </>
+              )}
+            </NavLink>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  )
+}
+
+/** Pill toggles (filters, months). Scrolls sideways when they don't fit. */
+export function Chips<T extends string>({ label, options, value, onChange }: {
+  label: string; options: { value: T; label: string }[]; value: T; onChange: (v: T) => void
+}) {
+  return (
+    <div role="group" aria-label={label} className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none]">
+      {options.map((o) => (
+        <button key={o.value} type="button" aria-pressed={value === o.value} onClick={() => onChange(o.value)}
+          className={`min-h-11 shrink-0 rounded-full px-5 text-sm font-semibold whitespace-nowrap transition-[color,background-color,transform] duration-200 ease-(--ease-out) active:scale-97 ${
+            value === o.value ? 'bg-primary text-on-primary' : 'bg-card text-muted shadow-soft'}`}>
+          {o.label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** Text input, select and textarea share one look (owner forms, family search). */
+export const inputCls = 'min-h-12 w-full rounded-inner bg-card px-4 text-base ring-1 ring-line outline-none placeholder:text-muted focus:ring-2 focus:ring-primary aria-invalid:ring-2 aria-invalid:ring-overdue disabled:bg-page disabled:text-muted'
+
+/** Label wrapping its control (so it is labelled without ids), plus hint or error. */
+export function Field({ label, error, hint, children }: { label: string; error?: string; hint?: string; children: ReactNode }) {
+  return (
+    <label className="flex flex-col gap-1.5">
+      <span className="text-sm font-semibold">{label}</span>
+      {children}
+      {error ? <span role="alert" className="text-sm text-overdue">{error}</span> : hint && <span className="text-xs text-muted">{hint}</span>}
+    </label>
   )
 }
 

@@ -1,74 +1,69 @@
-import { useState } from 'react';
-import { AlertTriangle, Bell, CheckCheck, CreditCard, Upload } from 'lucide-react';
-import { api } from '../api/services';
-import type { AppNotification, NotificationType } from '../api/types';
-import { useAsync, errText } from '../hooks/useAsync';
-import { Button, Card, EmptyState, ErrorState, LoadingBlock, cx } from '../components/ui';
-import { useGenerator } from '../components/GeneratorContext';
-import { useToast } from '../components/Toast';
+import { useState } from 'react'
+import { isMock, ownerApi, type OwnerNotification } from '../../api'
+import { formatDate } from '../../shared/format'
+import { AlertIcon, BellIcon, CheckIcon, CoinsIcon, UploadIcon } from '../../shared/icons'
+import { Banner, Button, Chips, EmptyState, ErrorState, Header, Skeleton } from '../../shared/ui'
+import { useAsync } from '../../shared/useAsync'
 
-const ICON: Record<NotificationType, { i: typeof Bell; c: string }> = {
-  payment: { i: CreditCard, c: 'bg-success-container text-success' },
-  overdue: { i: AlertTriangle, c: 'bg-danger-container text-danger' },
-  import: { i: Upload, c: 'bg-navy-soft text-navy' },
-  system: { i: Bell, c: 'bg-accent-soft text-accent-dark' },
-};
-const TABS: { k: string; label: string; match: (n: AppNotification) => boolean }[] = [
-  { k: 'all', label: 'الكل', match: () => true },
-  { k: 'payment', label: 'الدفعات', match: (n) => n.type === 'payment' },
-  { k: 'overdue', label: 'المتأخرين', match: (n) => n.type === 'overdue' },
-  { k: 'system', label: 'النظام', match: (n) => n.type === 'system' || n.type === 'import' },
-];
-function ago(iso: string) {
-  const m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
-  if (m < 1) return 'الآن';
-  if (m < 60) return `منذ ${m} دقيقة`;
-  if (m < 1440) return `منذ ${Math.round(m / 60)} ساعة`;
-  return `منذ ${Math.round(m / 1440)} يوماً`;
-}
+const STYLE = {
+  payment: { icon: CoinsIcon, cls: 'bg-paid-bg text-paid' },
+  overdue: { icon: AlertIcon, cls: 'bg-overdue-bg text-overdue' },
+  import: { icon: UploadIcon, cls: 'bg-primary-50 text-primary' },
+  system: { icon: BellIcon, cls: 'bg-unpaid-bg text-unpaid' },
+} as const
+type Tab = 'all' | 'payment' | 'overdue' | 'system'
+const TABS: { value: Tab; label: string }[] = [
+  { value: 'all', label: 'الكل' }, { value: 'payment', label: 'المدفوعات' }, { value: 'overdue', label: 'التأخير' }, { value: 'system', label: 'النظام' },
+]
 
+/** Owner notifications are a PROPOSED endpoint (not in README); the real client returns [] so this shows the empty state. */
 export default function Notifications() {
-  const toast = useToast();
-  const { refreshUnread } = useGenerator();
-  const { data, loading, error, status, reload } = useAsync(() => api.getNotifications(), []);
-  const [tab, setTab] = useState('all');
-  const [busy, setBusy] = useState(false);
-  const missing = status === 404 || status === 405;
+  const { data, error, reload } = useAsync(() => ownerApi.getNotifications())
+  const [tab, setTab] = useState<Tab>('all')
+  const [allRead, setAllRead] = useState(false)
+  const [busy, setBusy] = useState(false)
 
-  async function readAll() {
-    setBusy(true);
-    try { await api.markAllNotificationsRead(); reload(); refreshUnread(); toast.success('تم تحديد الكل كمقروء'); }
-    catch (e) { toast.error(errText(e)); } finally { setBusy(false); }
+  async function markAll() {
+    if (busy) return
+    setBusy(true)
+    try { await ownerApi.markNotificationsRead(); setAllRead(true) } catch { /* the dots stay; nothing lost */ } finally { setBusy(false) }
   }
-  if (loading && !data) return <LoadingBlock />;
-  if (missing) return <Card><ErrorState message="خدمة الإشعارات غير متوفرة بعد في الخادم (GET /api/generators/me/notifications). الواجهة جاهزة وستعمل فور إضافتها — انظر docs/BACKEND_INTEGRATION.md." onRetry={reload} /></Card>;
-  if (error) return <Card><ErrorState message={error} onRetry={reload} /></Card>;
-  const all = data ?? [];
-  const cur = TABS.find((t) => t.k === tab)!;
-  const list = all.filter(cur.match);
+  const isRead = (n: OwnerNotification) => allRead || n.is_read
+  const shown = data?.filter((n) => tab === 'all' || (tab === 'system' ? n.type === 'system' || n.type === 'import' : n.type === tab))
+  const unread = data?.filter((n) => !isRead(n)).length ?? 0
   return (
-    <Card>
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line p-4">
-        <div className="flex gap-1 rounded-xl bg-sunken p-1" role="tablist">
-          {TABS.map((t) => (
-            <button key={t.k} role="tab" aria-selected={tab === t.k} onClick={() => setTab(t.k)} className={cx('rounded-xl px-3 py-1.5 text-sm font-semibold', tab === t.k ? 'bg-white text-navy shadow-sm' : 'text-ink-muted')}>
-              {t.label} ({all.filter(t.match).length})
-            </button>))}
-        </div>
-        <Button variant="outline" onClick={readAll} loading={busy} disabled={!all.some((n) => !n.read)}><CheckCheck className="h-4 w-4" />تحديد الكل كمقروء</Button>
+    <>
+      <Header title="الإشعارات" backTo="/owner" />
+      <div className="flex flex-col gap-3 px-5 pb-8">
+        {isMock && <Banner tone="unpaid">تجريبي: إشعارات صاحب المولدة مقترحة وغير موجودة في واجهة الخادم بعد.</Banner>}
+        {error ? (
+          <ErrorState error={error} onRetry={reload} />
+        ) : !shown ? (
+          [0, 1, 2].map((i) => <Skeleton key={i} className="h-20 rounded-card" />)
+        ) : data?.length === 0 ? (
+          <EmptyState icon={<BellIcon size={28} />} title="لا توجد إشعارات" body="ستظهر هنا الدفعات الجديدة ونتائج الاستيراد والإصدار." />
+        ) : (
+          <>
+            <Chips label="نوع الإشعار" options={TABS} value={tab} onChange={setTab} />
+            {unread > 0 && <Button variant="text" size="sm" loading={busy} icon={<CheckIcon size={18} />} onClick={markAll}>تعليم الكل كمقروء ({unread})</Button>}
+            <ul className="stagger flex flex-col gap-3">
+              {shown.map((n) => {
+                const { icon: Icon, cls } = STYLE[n.type] ?? STYLE.system
+                return (
+                  <li key={n.id} className="flex gap-3 rounded-card bg-card p-4 shadow-soft">
+                    <span className={`grid size-11 shrink-0 place-items-center rounded-full ${cls}`}><Icon size={20} /></span>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center gap-2 font-semibold">{n.title}{!isRead(n) && <i className="size-2 rounded-full bg-overdue" aria-label="غير مقروء" />}</span>
+                      <span className="mt-0.5 block text-sm leading-6 text-muted">{n.body}</span>
+                      <span className="mt-1 block text-xs text-muted">{formatDate(n.created_at)}</span>
+                    </span>
+                  </li>
+                )
+              })}
+            </ul>
+          </>
+        )}
       </div>
-      {list.length === 0 ? <EmptyState title="لا توجد إشعارات" /> : (
-        <ul className="divide-y divide-line">
-          {list.map((n) => { const I = ICON[n.type]; return (
-            <li key={n.id} className={cx('flex gap-4 p-4 sm:p-5', !n.read && 'bg-accent-soft/40')}>
-              <span className={cx('grid h-10 w-10 shrink-0 place-items-center rounded-full', I.c)}><I.i className="h-5 w-5" /></span>
-              <div className="min-w-0 flex-1">
-                <div className="flex items-start justify-between gap-3"><p className="font-semibold text-navy">{n.title}{!n.read && <span className="ms-2 inline-block h-2 w-2 rounded-full bg-accent" aria-label="غير مقروء" />}</p><span className="shrink-0 text-xs text-ink-faint">{ago(n.created_at)}</span></div>
-                <p className="mt-1 text-sm text-ink-muted">{n.body}</p>
-              </div>
-            </li>); })}
-        </ul>
-      )}
-    </Card>
-  );
+    </>
+  )
 }

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useState, type ReactNode } from 'react'
 import { Navigate, Outlet, Route, Routes, useLocation, useNavigationType } from 'react-router-dom'
 import { BottomNav } from './customer/components/parts'
+import { OwnerNav } from './owner/components/parts'
 import BillDetails from './customer/pages/BillDetails'
 import Bills from './customer/pages/Bills'
 import Family from './customer/pages/Family'
@@ -13,8 +14,19 @@ import { Entry, NotFound } from './shared/pages'
 import { getRole, type Role } from './shared/session'
 import { MiniAppBar } from './shared/ui'
 
-// Separate chunk: customers never download the dashboard (or its Excel library).
-const OwnerApp = lazy(() => import('./owner/OwnerApp'))
+// Owner screens are a separate chunk: customers never download them.
+const owner = {
+  Dashboard: lazy(() => import('./owner/pages/Dashboard')),
+  Subscribers: lazy(() => import('./owner/pages/Subscribers')),
+  Import: lazy(() => import('./owner/pages/Import')),
+  Bills: lazy(() => import('./owner/pages/Bills')),
+  IssueBills: lazy(() => import('./owner/pages/IssueBills')),
+  Collect: lazy(() => import('./owner/pages/Collect')),
+  Cash: lazy(() => import('./owner/pages/Cash')),
+  Late: lazy(() => import('./owner/pages/Late')),
+  Notifications: lazy(() => import('./owner/pages/Notifications')),
+  Profile: lazy(() => import('./owner/pages/Profile')),
+}
 
 /** Signed in with this role, or back to the sign-in screen. */
 function RequireRole({ role, children }: { role: Role; children: ReactNode }) {
@@ -22,6 +34,7 @@ function RequireRole({ role, children }: { role: Role; children: ReactNode }) {
 }
 
 const TAB_PATHS = ['/customer', '/customer/bills', '/customer/payments', '/customer/family']
+const OWNER_TABS = ['/owner', '/owner/subscribers', '/owner/bills', '/owner/collect']
 
 export default function App() {
   const { pathname } = useLocation()
@@ -31,16 +44,13 @@ export default function App() {
   const [navigated, setNavigated] = useState(false)
   if (!navigated && pathname !== firstPath) setNavigated(true) // state update during render, no extra effect pass
   const transition = navigated || pathname !== firstPath ? (back ? 'page-back' : 'page-forward') : ''
-  const withNav = TAB_PATHS.includes(pathname.replace(/\/$/, ''))
-  // The owner dashboard is full width with its own shell, so it sits outside the mini-app frame.
-  if (pathname === '/owner' || pathname.startsWith('/owner/')) {
-    return <RequireRole role="owner"><Suspense fallback={null}><OwnerApp /></Suspense></RequireRole>
-  }
+  const path = pathname.replace(/\/$/, '') || '/'
+  const nav = TAB_PATHS.includes(path) ? <BottomNav /> : OWNER_TABS.includes(path) ? <OwnerNav /> : null
   return (
     <>
       <MiniAppBar />
       {/* Keyed by path so every screen replays its entrance. The nav stays outside: a transform would break its position:fixed. */}
-      <main key={pathname} className={`${transition} ${withNav ? 'pb-28' : ''}`}>
+      <main key={pathname} className={`${transition} ${nav ? 'pb-28' : ''}`}>
         <Routes>
           <Route path="/" element={<Entry />} />
           <Route path="/customer" element={<RequireRole role="customer"><Outlet /></RequireRole>}>
@@ -54,10 +64,23 @@ export default function App() {
             <Route path="notifications" element={<Notifications />} />
             <Route path="*" element={<NotFound />} />
           </Route>
+          <Route path="/owner" element={<RequireRole role="owner"><Suspense fallback={null}><Outlet /></Suspense></RequireRole>}>
+            <Route index element={<owner.Dashboard />} />
+            <Route path="subscribers" element={<owner.Subscribers />} />
+            <Route path="subscribers/import" element={<owner.Import />} />
+            <Route path="bills" element={<owner.Bills />} />
+            <Route path="bills/issue" element={<owner.IssueBills />} />
+            <Route path="collect" element={<owner.Collect />} />
+            <Route path="collect/cash" element={<owner.Cash />} />
+            <Route path="late" element={<owner.Late />} />
+            <Route path="notifications" element={<owner.Notifications />} />
+            <Route path="profile" element={<owner.Profile />} />
+            <Route path="*" element={<NotFound />} />
+          </Route>
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>
-      {withNav && <BottomNav />}
+      {nav}
     </>
   )
 }

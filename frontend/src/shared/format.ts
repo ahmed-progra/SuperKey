@@ -17,3 +17,10 @@ export const methodLabel = (m: PaymentMethod) => (m === 'superqi' ? 'سوبر ك
 /** The API's own Arabic message when it has one; otherwise `fallback` (network or unexpected errors). */
 export const errorMessage = (e: unknown, fallback: string) =>
   e instanceof ApiError && e.code !== 'SERVER_ERROR' ? e.message : fallback
+
+/** Local calendar month, "2026-12". */
+export const thisMonth = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+
+/** "2026-12" + 1 → "2027-01". */
+export const addMonths = (month: string, n: number) =>
+  thisMonth(new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)) - 1 + n, 1))

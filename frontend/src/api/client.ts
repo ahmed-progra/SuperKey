@@ -1,15 +1,16 @@
-import { ApiError, type CustomerApi, type ErrorCode } from './types'
+import { ApiError, type CustomerApi, type ErrorCode, type OwnerApi } from './types'
 
 const BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:8000'
-const CUSTOMER_ID = '1' // demo identity, README Section 9
+// Demo identities, README Section 9.
+const CUSTOMER = { 'X-Customer-Id': '1' }
+const OWNER = { 'X-Owner-Id': '1' }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+async function request<T>(path: string, identity: Record<string, string>, init?: RequestInit): Promise<T> {
   let res: Response
   try {
-    res = await fetch(BASE + path, {
-      ...init,
-      headers: { 'Content-Type': 'application/json', 'X-Customer-Id': CUSTOMER_ID, ...init?.headers },
-    })
+    // A FormData body sets its own multipart Content-Type (with boundary).
+    const json: Record<string, string> = init?.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }
+    res = await fetch(BASE + path, { ...init, headers: { ...json, ...identity } })
   } catch {
     throw new ApiError('SERVER_ERROR', 'تعذر الاتصال بالخادم', 0)
   }
@@ -27,14 +28,39 @@ function isErrorBody(b: unknown): b is { error: { code?: ErrorCode; message?: st
   return typeof b === 'object' && b !== null && 'error' in b && typeof b.error === 'object' && b.error !== null
 }
 
+const customer = <T,>(path: string, init?: RequestInit) => request<T>(path, CUSTOMER, init)
+const owner = <T,>(path: string, init?: RequestInit) => request<T>(path, OWNER, init)
+const post = (body?: unknown): RequestInit => ({ method: 'POST', body: body === undefined ? undefined : JSON.stringify(body) })
+
 export const client: CustomerApi = {
-  getProfile: () => request('/api/customer/profile'),
-  getBills: () => request('/api/customer/bills'),
-  getBill: (id) => request(`/api/bills/${id}`),
-  getBillByCode: (code) => request(`/api/bills/by-code/${encodeURIComponent(code)}`),
-  pay: (billId) => request('/api/payments', { method: 'POST', body: JSON.stringify({ bill_id: billId }) }),
-  getPayments: () => request('/api/customer/payments'),
-  getReceipt: (id) => request(`/api/receipts/${id}`),
-  getNotifications: () => request('/api/customer/notifications'),
-  markNotificationRead: (id) => request(`/api/customer/notifications/${id}/read`, { method: 'POST' }),
+  getProfile: () => customer('/api/customer/profile'),
+  getBills: () => customer('/api/customer/bills'),
+  getBill: (id) => customer(`/api/bills/${id}`),
+  getBillByCode: (code) => customer(`/api/bills/by-code/${encodeURIComponent(code)}`),
+  pay: (billId) => customer('/api/payments', post({ bill_id: billId })),
+  getPayments: () => customer('/api/customer/payments'),
+  getReceipt: (id) => customer(`/api/receipts/${id}`),
+  getNotifications: () => customer('/api/customer/notifications'),
+  markNotificationRead: (id) => customer(`/api/customer/notifications/${id}/read`, { method: 'POST' }),
+}
+
+export const ownerClient: OwnerApi = {
+  getSummary: (month) => owner(`/api/owner/summary?month=${month}`),
+  getSubscribers: (q = '') => owner(`/api/owner/subscribers?q=${encodeURIComponent(q)}`),
+  createSubscriber: (body) => owner('/api/owner/subscribers', post(body)),
+  updateSubscriber: (id, body) => owner(`/api/owner/subscribers/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
+  deleteSubscriber: (id) => owner(`/api/owner/subscribers/${id}`, { method: 'DELETE' }),
+  importSubscribers: (file) => {
+    const form = new FormData()
+    form.append('file', file)
+    return owner('/api/owner/subscribers/import', { method: 'POST', body: form })
+  },
+  issueBills: (body) => owner('/api/owner/bills/issue', post(body)),
+  getBills: (month, status) => owner(`/api/owner/bills?month=${month}${status ? `&status=${status}` : ''}`),
+  getLate: () => owner('/api/owner/late'),
+  remind: (billId) => owner(`/api/owner/bills/${billId}/remind`, post()),
+  payCash: (billId) => owner(`/api/owner/bills/${billId}/cash`, post()),
+  // Proposed endpoint, not in the contract yet: real mode shows an empty list instead of an error.
+  getNotifications: async () => [],
+  markNotificationsRead: async () => ({ ok: true }),
 }

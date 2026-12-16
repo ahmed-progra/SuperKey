@@ -103,3 +103,69 @@ export interface CustomerApi {
   getNotifications(): Promise<AppNotification[]>
   markNotificationRead(id: number): Promise<{ ok: true }>
 }
+
+// ---- Owner (README Section 9, "Owner endpoints") ----
+
+export interface Subscriber {
+  id: number
+  name: string
+  phone: string
+  amps: number
+  line: Line
+  /** Status of this calendar month's bill, or null if not issued yet. */
+  current_bill_status: BillStatus | null
+}
+export type SubscriberInput = Pick<Subscriber, 'name' | 'phone' | 'amps' | 'line'>
+
+export interface OwnerSummary {
+  month: string
+  generator_name: string
+  bills_count: number
+  paid_count: number
+  unpaid_count: number
+  overdue_count: number
+  collected_amount: number
+  outstanding_amount: number
+}
+
+export interface ImportResult {
+  imported: number
+  skipped: number
+  errors: { row: number; message: string }[]
+}
+
+export interface IssueRequest { month: string; price_per_amp_normal: number; price_per_amp_golden: number }
+export interface IssueResult { issued: number; skipped: number; total_amount: number }
+
+/** `status` filter of GET /api/owner/bills: a stored status, or `overdue` (is_overdue). */
+export type OwnerBillFilter = BillStatus | 'overdue'
+
+/**
+ * PROPOSED endpoint, not in README Section 9: GET /api/owner/notifications.
+ * Only the mock answers it; in real mode the owner sees an empty list.
+ */
+export interface OwnerNotification {
+  id: number
+  type: 'payment' | 'overdue' | 'import' | 'system'
+  title: string
+  body: string
+  is_read: boolean
+  created_at: string
+}
+
+export interface OwnerApi {
+  getSummary(month: string): Promise<OwnerSummary>
+  getSubscribers(q?: string): Promise<Subscriber[]>
+  createSubscriber(body: SubscriberInput): Promise<Subscriber>
+  updateSubscriber(id: number, body: SubscriberInput): Promise<Subscriber>
+  deleteSubscriber(id: number): Promise<{ ok: true }>
+  /** CSV with header `name,phone,amps,line`, sent as multipart field `file`. */
+  importSubscribers(file: File): Promise<ImportResult>
+  issueBills(body: IssueRequest): Promise<IssueResult>
+  getBills(month: string, status?: OwnerBillFilter): Promise<Bill[]>
+  getLate(): Promise<Bill[]>
+  remind(billId: number): Promise<{ ok: true }>
+  payCash(billId: number): Promise<Payment>
+  getNotifications(): Promise<OwnerNotification[]>
+  markNotificationsRead(): Promise<{ ok: true }>
+}

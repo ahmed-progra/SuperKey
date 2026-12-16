@@ -1,10 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react'
-import { Link, NavLink } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import type { Bill } from '../../api'
 import { formatAmount, formatDate, formatMonth } from '../../shared/format'
 import { BellIcon, BillIcon, BoltIcon, CheckIcon, FamilyIcon, HistoryIcon, HomeIcon } from '../../shared/icons'
 import { GeneratorArt } from '../../shared/art'
-import { AmountText, Button, Card, Pill, StatusPill } from '../../shared/ui'
+import { AmountText, BottomNav as SharedBottomNav, Button, Card, Pill, StatusPill } from '../../shared/ui'
 import { reducedMotion } from '../../shared/effects'
 
 const TABS = [
@@ -14,31 +14,7 @@ const TABS = [
   { to: '/customer/family', label: 'ادفع عن أهلي', icon: FamilyIcon },
 ]
 
-export function BottomNav() {
-  return (
-    <nav aria-label="التنقل الرئيسي"
-      className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-app rounded-t-card bg-card pb-[env(safe-area-inset-bottom)] shadow-nav">
-      <ul className="grid grid-cols-4">
-        {TABS.map(({ to, label, icon: Icon }) => (
-          <li key={to}>
-            <NavLink to={to} end
-              className={({ isActive }) =>
-                `flex min-h-16 flex-col items-center justify-center gap-1 text-xs ${isActive ? 'font-bold text-primary' : 'text-muted'}`}>
-              {({ isActive }) => (
-                <>
-                  <span className={`grid h-7 w-12 place-items-center rounded-full ${isActive ? 'bg-primary-50' : ''}`}>
-                    <Icon size={21} strokeWidth={isActive ? 2.2 : 1.8} />
-                  </span>
-                  {label}
-                </>
-              )}
-            </NavLink>
-          </li>
-        ))}
-      </ul>
-    </nav>
-  )
-}
+export const BottomNav = () => <SharedBottomNav tabs={TABS} />
 
 // Survives Home remounts, so the badge pops only when the count goes up (e.g. 2 → 3 after paying).
 let lastUnread: number | undefined
