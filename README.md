@@ -402,7 +402,7 @@ npm install
 npm run dev                        # http://localhost:5173
 ```
 
-`frontend/.env`:
+`frontend/.env` (optional, gitignored; copy `frontend/.env.example`; these values are also the defaults):
 ```
 VITE_API_URL=http://localhost:8000
 VITE_USE_MOCK=true                 # false = call the real backend at VITE_API_URL
@@ -418,7 +418,7 @@ npm install
 npm run dev                        # http://localhost:5173  → choose «أنا مشترك» or «أنا صاحب المولدة»
 ```
 
-- **Mock (default):** `frontend/.env` ships with `VITE_USE_MOCK=true`. No backend needed; both sides share one mock store in the browser (localStorage key `amperi-mock-v2`), so an owner's cash payment shows on the customer side and a customer's payment shows in the owner's totals.
+- **Mock (default):** no `.env` needed (`VITE_USE_MOCK` unset means mock; see `frontend/.env.example`). No backend needed; both sides share one mock store in the browser (localStorage key `amperi-mock-v2`), so an owner's cash payment shows on the customer side and a customer's payment shows in the owner's totals.
 - **Real backend:** create `frontend/.env.local` (gitignored) with `VITE_USE_MOCK=false` and `VITE_API_URL=http://localhost:8000`, then restart `npm run dev`. If the server is down, every screen shows an Arabic error with «إعادة المحاولة».
 - **Reset demo data:** in mock mode the entry screen `/` shows «إعادة ضبط البيانات», which restores the Section 10 seed for both sides and clears the remembered role. It is hidden in real mode.
 - Checks: `npm run build`, `npm run lint`, `npx tsc -b` (plain `tsc --noEmit` checks nothing: the root tsconfig only holds references), `node src/api/mock.check.ts`.

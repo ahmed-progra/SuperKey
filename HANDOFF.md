@@ -17,7 +17,7 @@ npm run lint       # passes (oxlint, 0 warnings)
 node src/api/mock.check.ts   # self-check of the mock backend rules
 ```
 
-`frontend/.env`: `VITE_USE_MOCK=true` (default) uses `src/api/mock.ts`. Set it to `false` to call the real FastAPI backend at `VITE_API_URL`.
+Env (optional, see `frontend/.env.example`; `.env` files are gitignored): `VITE_USE_MOCK` unset or `true` uses `src/api/mock.ts`. Set it to `false` to call the real FastAPI backend at `VITE_API_URL`.
 
 ### Files
 
