@@ -7,7 +7,7 @@ import { Banner, Button, EmptyState, ErrorState, Header, Ltr, Skeleton, Toast } 
 import { useAsync } from '../../shared/useAsync'
 import { useToast } from '../../shared/useToast'
 import { ListCard, StatTile } from '../components/parts'
-import { daysLate } from '../data'
+import { days, daysLate } from '../data'
 
 /** Teammate's «المتأخرون»: compact rows, select, remind in bulk (one README call per bill). */
 export default function Late() {
@@ -61,9 +61,9 @@ export default function Late() {
                     <input type="checkbox" checked={chosen.includes(b.id)} onChange={() => toggle(b.id)} className="size-5 shrink-0 accent-primary" />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-semibold">{b.subscriber_name}</span>
-                      <span className="block truncate text-xs text-muted"><Ltr>{b.code}</Ltr> · متأخرة {daysLate(b.due_date)} يوم</span>
+                      <span className="block truncate text-xs text-muted"><Ltr>{b.code}</Ltr> · متأخرة {days(daysLate(b.due_date))}</span>
                     </span>
-                    <span className="shrink-0 text-sm font-bold text-overdue tabular-nums">{formatAmount(b.total)}</span>
+                    <span className="shrink-0 text-sm font-bold tabular-nums">{formatAmount(b.total)}</span>
                   </label>
                   <Link to={`/owner/collect/cash?bill=${b.id}`} aria-label={`دفع نقدي: ${b.subscriber_name}`}
                     className="grid size-11 shrink-0 place-items-center rounded-full bg-primary-50 text-primary">

@@ -11,7 +11,7 @@ import { lastMonths } from '../data'
 type Status = 'all' | OwnerBillFilter
 const STATUSES: { value: Status; label: string }[] = [
   { value: 'all', label: 'الكل' }, { value: 'unpaid', label: 'غير مدفوعة' }, { value: 'overdue', label: 'متأخرة' },
-  { value: 'paid', label: 'سوبر كي' }, { value: 'paid_cash', label: 'نقداً' },
+  { value: 'paid', label: 'مدفوعة إلكترونياً' }, { value: 'paid_cash', label: 'مدفوعة نقداً' },
 ]
 
 export default function Bills() {

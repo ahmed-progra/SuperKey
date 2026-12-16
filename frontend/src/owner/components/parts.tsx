@@ -59,6 +59,20 @@ export function StatTile({ label, value, tone = 'ink', children }: { label: stri
   )
 }
 
+/** Several figures in one card, split by hairlines (instead of a row of identical stat cards). */
+export function StatStrip({ items }: { items: { label: string; value: string }[] }) {
+  return (
+    <Card className="flex divide-x divide-line py-3 rtl:divide-x-reverse">
+      {items.map((i) => (
+        <div key={i.label} className="flex flex-1 flex-col items-center gap-0.5">
+          <span className="text-lg font-bold tabular-nums">{i.value}</span>
+          <span className="text-xs text-muted">{i.label}</span>
+        </div>
+      ))}
+    </Card>
+  )
+}
+
 /** One compact bill row (≈64 px): who, code · month, amount + status. With `onClick` the row is a button. */
 export function BillLine({ bill, onClick, children }: { bill: Bill; onClick?: () => void; children?: ReactNode }) {
   const body = (

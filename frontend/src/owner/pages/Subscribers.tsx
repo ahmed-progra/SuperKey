@@ -6,7 +6,7 @@ import { CoinsIcon, PlusIcon, SearchIcon, TrashIcon, UploadIcon, UsersIcon } fro
 import { Banner, Button, Chips, EmptyState, ErrorState, Field, inputCls, Ltr, Sheet, Skeleton, StatusPill, Toast } from '../../shared/ui'
 import { useAsync, useDebounced } from '../../shared/useAsync'
 import { useToast } from '../../shared/useToast'
-import { ListCard, PageTitle, StatTile } from '../components/parts'
+import { ListCard, PageTitle, StatStrip } from '../components/parts'
 
 type LineFilter = 'all' | Line
 const LINES: { value: LineFilter; label: string }[] = [
@@ -29,11 +29,11 @@ export default function Subscribers() {
         <Button size="sm" icon={<PlusIcon size={18} />} onClick={() => setOpen('new')}>إضافة</Button>
       </PageTitle>
 
-      <div className="grid grid-cols-3 gap-2">
-        <StatTile label="المشتركون" value={String(all.length)} />
-        <StatTile label="الخط الذهبي" value={String(all.filter((s) => s.line === 'golden').length)} />
-        <StatTile label="الأمبيرات" value={String(all.reduce((a, s) => a + s.amps, 0))} />
-      </div>
+      <StatStrip items={[
+        { label: 'مشترك', value: String(all.length) },
+        { label: 'خط ذهبي', value: String(all.filter((s) => s.line === 'golden').length) },
+        { label: 'أمبير', value: String(all.reduce((a, s) => a + s.amps, 0)) },
+      ]} />
 
       <div className="relative">
         <SearchIcon size={18} className="pointer-events-none absolute start-4 top-1/2 -translate-y-1/2 text-muted" />

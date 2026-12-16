@@ -4,7 +4,7 @@ import { CSV_TEMPLATE, parseSubscribersCsv, type CsvRow } from '../../shared/csv
 import { errorMessage, lineLabel } from '../../shared/format'
 import { DownloadIcon, UploadIcon } from '../../shared/icons'
 import { Banner, Button, Card, Header, Ltr, Pill } from '../../shared/ui'
-import { ListCard, StatTile } from '../components/parts'
+import { ListCard, StatStrip } from '../components/parts'
 
 type Checked = CsvRow & { state: 'valid' | 'error' | 'duplicate'; message: string }
 const STATE = {
@@ -105,11 +105,11 @@ export default function Import() {
 
         {rows && (
           <>
-            <div className="grid grid-cols-3 gap-2">
-              <StatTile label="صالحة" value={String(valid)} tone="paid" />
-              <StatTile label="أخطاء" value={String(rows.filter((r) => r.state === 'error').length)} tone="overdue" />
-              <StatTile label="مكررة" value={String(rows.filter((r) => r.state === 'duplicate').length)} tone="unpaid" />
-            </div>
+            <StatStrip items={[
+              { label: 'صالحة', value: String(valid) },
+              { label: 'أخطاء', value: String(rows.filter((r) => r.state === 'error').length) },
+              { label: 'مكررة', value: String(rows.filter((r) => r.state === 'duplicate').length) },
+            ]} />
             <Button className="w-full" loading={busy} disabled={!valid} onClick={run}>استيراد الصفوف الصالحة ({valid})</Button>
             <ListCard>
               {rows.map((r) => (

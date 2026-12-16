@@ -67,6 +67,9 @@ export default function IssueBills() {
         <Chips label="شهر الفاتورة" options={[thisMonth(), addMonths(thisMonth(), 1)].map((m) => ({ value: m, label: formatMonth(m) }))}
           value={month} onChange={(m) => { setMonth(m); setResult(null); setErr(null) }} />
 
+        {!pending.length && !result ? (
+          <Banner tone="paid">صدرت فواتير جميع المشتركين ({billed.size}) لشهر {formatMonth(month)}.</Banner>
+        ) : pending.length > 0 && (<>
         <Card className="flex flex-col gap-4 p-4">
           <h2 className="text-lg font-bold">سعر الأمبير لهذا الشهر</h2>
           <div className="grid grid-cols-2 gap-3">
@@ -87,14 +90,12 @@ export default function IssueBills() {
           <DetailRow label="الإجمالي المتوقع" last><span className="text-lg font-bold text-primary">{formatAmount(total)}</span></DetailRow>
         </Card>
 
-        {billed.size > 0 && !result && (
-          <Banner tone="unpaid">
-            {pending.length ? `صدرت فواتير ${billed.size} مشترك لهذا الشهر؛ سيُصدر للباقين فقط.` : 'صدرت فواتير جميع المشتركين لهذا الشهر.'}
-          </Banner>
-        )}
-        <Button className="w-full" disabled={!valid || !pending.length} onClick={() => setConfirm(true)}>
+        {billed.size > 0 && <Banner tone="unpaid">صدرت فواتير {billed.size} مشترك لهذا الشهر؛ سيُصدر للباقين فقط.</Banner>}
+        <Button className="w-full" disabled={!valid} onClick={() => setConfirm(true)}>
           إصدار {pending.length} فاتورة
         </Button>
+        </>)}
+        {!pending.length && <Button to={`/owner/bills`} variant="outline" className="w-full">عرض الفواتير</Button>}
 
         {pending.length > 0 && valid && (
           <section className="flex flex-col gap-2">

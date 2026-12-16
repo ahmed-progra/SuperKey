@@ -1,6 +1,8 @@
 import { ownerApi } from '../../api'
 import { formatAmount } from '../../shared/format'
-import { BoltIcon } from '../../shared/icons'
+import { Link } from 'react-router-dom'
+import { clearRole } from '../../shared/session'
+import { BoltIcon, SwitchIcon } from '../../shared/icons'
 import { Card, DetailRow, ErrorState, Header, Skeleton } from '../../shared/ui'
 import { useAsync } from '../../shared/useAsync'
 import { cycleSummary } from '../data'
@@ -26,6 +28,10 @@ export default function Profile() {
                 <DetailRow label="مجموع الأمبيرات">{subs.reduce((a, x) => a + x.amps, 0)} أمبير</DetailRow>
                 <DetailRow label="جباية الشهر" last>{formatAmount(s.collected_amount)}</DetailRow>
               </Card>
+              <Link to="/" replace onClick={clearRole}
+                className="pressable flex min-h-12 items-center justify-center gap-2 rounded-full bg-card font-semibold text-primary shadow-soft">
+                <SwitchIcon size={18} />تبديل الحساب
+              </Link>
               <p className="text-center text-xs text-muted">تعديل بيانات المولدة غير متاح في واجهة الخادم الحالية.</p>
             </>
           )
