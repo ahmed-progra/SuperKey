@@ -28,7 +28,7 @@ const owner = {
   Profile: lazy(() => import('./owner/pages/Profile')),
 }
 
-/** Signed in with this role, or back to the sign-in screen. */
+/** This side was chosen, or back to the role choice. */
 function RequireRole({ role, children }: { role: Role; children: ReactNode }) {
   return getRole() === role ? children : <Navigate to="/" replace />
 }

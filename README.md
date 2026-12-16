@@ -154,7 +154,7 @@ amperi/
 ### Entry
 | Route | Screen |
 |-------|--------|
-| `/` | Sign-in by phone; the account's role opens `/customer` or `/owner` (demo: 07701234567 customer, 07801234567 owner) |
+| `/` | Role choice: «أنا مشترك» → `/customer`, «أنا صاحب المولدة» → `/owner`. Remembered on the device; «تبديل الحساب» in the top bar returns here |
 
 ### Customer (`/customer/*`)
 | Route | Screen | API |
@@ -412,7 +412,7 @@ The backend must allow CORS from `http://localhost:5173`.
 ```bash
 cd frontend
 npm install
-npm run dev                        # http://localhost:5173  → sign in: 07701234567 = customer, 07801234567 = owner
+npm run dev                        # http://localhost:5173  → choose «أنا مشترك» or «أنا صاحب المولدة»
 ```
 
 - **Mock (default):** `frontend/.env` ships with `VITE_USE_MOCK=true`. No backend needed; data lives in the browser (localStorage key `amperi-mock-v1`).

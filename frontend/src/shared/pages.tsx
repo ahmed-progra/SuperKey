@@ -1,33 +1,27 @@
-import { useState, type FormEvent } from 'react'
-import { Navigate, useNavigate } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
 import { isMock, resetMockData } from '../api'
 import { GeneratorArt, LogoMark } from './art'
-import { DEMO_ACCOUNTS, getRole, HOME, signIn, signOut } from './session'
+import { BoltIcon, ForwardIcon, HomeIcon } from './icons'
+import { clearRole, getRole, HOME, setRole, type Role } from './session'
 import { Button, EmptyState } from './ui'
 
-/** Demo only: restore the mock seed (e.g. after paying the demo bill). */
+/** Demo only: restore the shared mock seed for both sides. */
 function resetDemo() {
   if (!window.confirm('إعادة بيانات العرض التجريبي إلى حالتها الأولى؟')) return
   resetMockData()
-  localStorage.removeItem('amperi_mock_db_v1') // owner dashboard mock (src/owner/mock/mockServer.ts)
-  signOut()
+  clearRole()
   window.location.reload()
 }
 
-/** Entry `/`: welcome + sign-in. The phone number decides customer or owner side. */
+const ROLES: { role: Role; title: string; body: string; icon: typeof HomeIcon }[] = [
+  { role: 'customer', title: 'أنا مشترك', body: 'فواتيري، الدفع عبر سوبر كي، الإيصالات', icon: HomeIcon },
+  { role: 'owner', title: 'أنا صاحب المولدة', body: 'المشتركون، إصدار الفواتير، التحصيل', icon: BoltIcon },
+]
+
+/** Entry `/`: pick a side. The choice is remembered, so the app reopens on it until «تبديل الحساب». */
 export function Entry() {
-  const navigate = useNavigate()
-  const [phone, setPhone] = useState('')
-  const [error, setError] = useState('')
   const role = getRole()
   if (role) return <Navigate to={HOME[role]} replace />
-
-  const submit = (e: FormEvent) => {
-    e.preventDefault()
-    const r = signIn(phone)
-    if (r) navigate(HOME[r], { replace: true })
-    else setError(phone.trim() ? 'هذا الرقم غير مسجّل. جرّب أحد الحسابات التجريبية.' : 'أدخل رقم الهاتف.')
-  }
 
   return (
     <div className="flex min-h-[calc(100dvh-44px)] flex-col px-6 pb-8">
@@ -37,35 +31,31 @@ export function Entry() {
         <p className="mt-2 max-w-[280px] text-lg leading-8 text-ink/85">
           دفع اشتراك المولدات الأهلية بسهولة وأمان عبر سوبر كي
         </p>
-        <div className="relative mt-10 grid w-full place-items-center py-4">
+        <div className="relative mt-8 grid w-full place-items-center py-2">
           <span aria-hidden="true" className="absolute inset-x-6 bottom-0 h-16 rounded-full bg-primary-50 blur-xl" />
-          <GeneratorArt className="relative w-[78%] max-w-[270px]" />
+          <GeneratorArt className="relative w-[64%] max-w-[230px]" />
         </div>
       </div>
-      <div className="flex flex-col gap-3 pt-4">
-        <form onSubmit={submit} noValidate className="flex flex-col gap-3">
-          <label htmlFor="phone" className="text-sm font-semibold">رقم الهاتف</label>
-          <input id="phone" name="phone" type="tel" inputMode="tel" autoComplete="tel" dir="ltr" placeholder="07XX XXX XXXX"
-            value={phone} onChange={(e) => { setPhone(e.target.value); setError('') }}
-            aria-invalid={Boolean(error)} aria-describedby={error ? 'phone-error' : undefined}
-            className="min-h-12 rounded-full bg-card px-5 text-center text-lg font-semibold tracking-wider ring-1 ring-line outline-none placeholder:text-muted focus:ring-2 focus:ring-primary" />
-          {error && <p id="phone-error" role="alert" className="text-center text-sm text-overdue">{error}</p>}
-          <Button type="submit" className="w-full">تسجيل الدخول</Button>
-        </form>
-        <div className="flex flex-wrap items-center justify-center gap-x-1 text-sm text-muted">
-          حسابات تجريبية:
-          {DEMO_ACCOUNTS.map((a) => (
-            <Button key={a.phone} variant="text" size="sm" onClick={() => { setPhone(a.phone); setError('') }}>
-              {a.label} <span dir="ltr">{a.phone}</span>
-            </Button>
-          ))}
-        </div>
+      <nav aria-label="اختر نوع الحساب" className="flex flex-col gap-3 pt-6">
+        {ROLES.map(({ role, title, body, icon: Icon }) => (
+          <Link key={role} to={HOME[role]} replace onClick={() => setRole(role)}
+            className="pressable flex min-h-20 items-center gap-4 rounded-card bg-card p-4 text-start shadow-soft">
+            <span className={`grid size-12 shrink-0 place-items-center rounded-full ${role === 'owner' ? 'bg-primary text-gold' : 'bg-primary-50 text-primary'}`}>
+              <Icon size={24} />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-lg font-bold">{title}</span>
+              <span className="block text-sm text-muted">{body}</span>
+            </span>
+            <ForwardIcon size={20} className="shrink-0 text-muted" />
+          </Link>
+        ))}
         {isMock && (
           <Button variant="text" size="sm" className="self-center" onClick={resetDemo}>
             إعادة ضبط البيانات
           </Button>
         )}
-      </div>
+      </nav>
     </div>
   )
 }

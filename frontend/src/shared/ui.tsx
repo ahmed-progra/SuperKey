@@ -4,9 +4,9 @@ import { Link, NavLink } from 'react-router-dom'
 import type { Bill } from '../api'
 import { LogoMark } from './art'
 import { ripple } from './effects'
-import { AlertIcon, BackIcon, CloseIcon } from './icons'
+import { AlertIcon, BackIcon, SwitchIcon } from './icons'
 import { errorMessage, formatAmount } from './format'
-import { signOut } from './session'
+import { clearRole, getRole } from './session'
 import { useBack } from './useBack'
 
 const cx = (...c: (string | false | undefined)[]) => c.filter(Boolean).join(' ')
@@ -170,18 +170,21 @@ export function Field({ label, error, hint, children }: { label: string; error?:
 /** Left-to-right island for codes like AMP-1002 inside Arabic text. */
 export const Ltr = ({ children }: { children: ReactNode }) => <bdi dir="ltr" translate="no">{children}</bdi>
 
-/** The SuperQi mini-app bar (README: back, «أمبيري», close). Close returns to the entry screen. */
+/** The SuperQi mini-app bar: «أمبيري» and, once a side is chosen, «تبديل الحساب» back to the role choice. */
 export function MiniAppBar() {
+  const role = getRole()
   return (
     <div className="flex h-11 items-center justify-between px-4">
       <span className="flex items-center gap-1.5 text-sm font-semibold text-ink">
         <LogoMark className="size-6" />
         أمبيري
       </span>
-      <Link to="/" replace onClick={signOut} aria-label="تسجيل الخروج" title="تسجيل الخروج"
-        className="grid size-11 place-items-center rounded-full text-muted active:bg-line/60">
-        <span className="grid size-8 place-items-center rounded-full bg-card shadow-soft"><CloseIcon size={16} /></span>
-      </Link>
+      {role && (
+        <Link to="/" replace onClick={clearRole}
+          className="flex min-h-11 items-center gap-1.5 rounded-full px-2 text-sm font-semibold text-primary active:bg-line/60">
+          <span className="flex h-8 items-center gap-1.5 rounded-full bg-card px-3 shadow-soft"><SwitchIcon size={16} />تبديل الحساب</span>
+        </Link>
+      )}
     </div>
   )
 }
