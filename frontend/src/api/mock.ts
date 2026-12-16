@@ -46,7 +46,11 @@ function seed(today: Date): Db {
   // Current month issued 14 days ago → due 4 days ago, so customer 1 is overdue (README Section 10).
   const issueFor = (monthsAgo: number) => {
     const d = new Date(today.getTime() - 14 * DAY)
-    d.setUTCMonth(d.getUTCMonth() - monthsAgo)
+    if (monthsAgo) {
+      // Day ≤ 28 so stepping back never overflows (Mar 31 − 1 month ≠ Mar 3); local time, as isoDate prints.
+      d.setDate(Math.min(d.getDate(), 28))
+      d.setMonth(d.getMonth() - monthsAgo)
+    }
     return d
   }
   let olderCode = 2000
@@ -112,7 +116,10 @@ export function createMock(now: () => Date = () => new Date(), persist = typeof 
   } catch {
     db = seed(now())
   }
-  const save = () => persist && localStorage.setItem(STORE_KEY, JSON.stringify(db))
+  // Storage disabled or full must not crash the app: the demo keeps working in memory.
+  const save = () => {
+    try { if (persist) localStorage.setItem(STORE_KEY, JSON.stringify(db)) } catch { /* memory only */ }
+  }
   save()
 
   // `!` lookups below follow ids this mock wrote itself (subscriber_id, bill_id,

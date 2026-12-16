@@ -48,4 +48,10 @@ const notes = await api.getNotifications()
 ok(notes.some((n) => n.type === 'payment_success' && n.bill_id === current.id), 'payment_success for own bill')
 ok(!notes.some((n) => n.type === 'payment_success' && n.bill_id === family.id), 'family payment notifies the bill owner, not the payer')
 
+// Seed months: one bill per month for customer 1 on every day of the year (day 29–31 used to overflow).
+for (let t = Date.UTC(2026, 0, 1); t < Date.UTC(2027, 0, 1); t += 86_400_000) {
+  const months = (await createMock(() => new Date(t), false).getBills()).map((b) => b.month)
+  ok(new Set(months).size === 6 && months[0] === months.toSorted().at(-1), `seed months on ${new Date(t).toISOString().slice(0, 10)}: ${months}`)
+}
+
 console.log('mock checks passed')

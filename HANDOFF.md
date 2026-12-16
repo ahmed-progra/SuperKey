@@ -74,7 +74,7 @@ Checked on every screen: entry, home, bills plus filter, bill details, pay sheet
 
 **Real-API readiness (no backend running, `VITE_USE_MOCK=false`):** every customer screen (home, bills, details, pay, receipt, payments, notifications) shows «حدث خطأ» + «تعذّر تحميل البيانات…» + «إعادة المحاولة»; family search shows «تعذّر البحث الآن…». No blank page, no unhandled promise; the only console errors are the expected `ERR_CONNECTION_REFUSED` (twice per request in dev because of React StrictMode). The reset link is hidden in real mode. `fetch` throwing is mapped to `ApiError('SERVER_ERROR')` in `client.ts`.
 
-Re-checked after the cleanup audit (2026-12-15) with a script that composites real computed colors: **0 text below WCAG AA** on all 9 screens (entry, home, bills, details, pay sheet, receipt, payments, family, notifications), no horizontal scroll, no tap target under 44 px. Pay sheet: `#root` inert while open, focus moves into the dialog, Escape/overlay/«إلغاء»/navigating away never pay. `npm run build`, `npm run lint` (0 warnings), `npx tsc --noEmit`, `node src/api/mock.check.ts` all pass.
+Re-checked after the cleanup audit (2026-12-15) with a script that composites real computed colors: **0 text below WCAG AA** on all 9 screens (entry, home, bills, details, pay sheet, receipt, payments, family, notifications), no horizontal scroll, no tap target under 44 px. Pay sheet: `#root` inert while open, focus moves into the dialog, Escape/overlay/«إلغاء»/navigating away never pay. `npm run build`, `npm run lint` (0 warnings), `npx tsc -b`, `node src/api/mock.check.ts` all pass.
 
 ## Polish pass (branch `polish`)
 
@@ -113,7 +113,6 @@ Demo script: [`DEMO.md`](DEMO.md) (Arabic + English click path; press «إعاد
 
 - **Owner interface:** only the stub route exists (a teammate's work).
 - **Backend:** not built. The client is written to the README contract but untested against a real server; run it once with `VITE_USE_MOCK=false` when the backend is up.
-- **`frontend/_to_delete/`**: the Vite starter leftovers and old screenshots. A hook blocks `rm` here, so delete it yourself (PowerShell, from `Ambeer`): `Remove-Item -Recurse -Force .\frontend\_to_delete`. Nothing imports it and it is gitignored.
 - **GitHub:** pushed to `main` (see "Push" below).
 - **`Ambeer/.playwright-mcp/`** holds verification screenshots; it is gitignored.
 - **Fonts:** IBM Plex Sans Arabic loads from Google Fonts, so offline demos fall back to the system font.

@@ -65,9 +65,8 @@ export default function PayConfirm() {
 
                 <Banner tone="unpaid" className="mt-3">دفع تجريبي، لا تُخصم أموال حقيقية</Banner>
 
-                {(payError || bill.status !== 'unpaid') && (
-                  <Banner tone="overdue" alert className="mt-3">{payError ?? 'هذه الفاتورة مدفوعة مسبقاً'}</Banner>
-                )}
+                {payError ? <Banner tone="overdue" alert className="mt-3">{payError}</Banner>
+                  : bill.status !== 'unpaid' && <Banner tone="paid" className="mt-3">هذه الفاتورة مدفوعة مسبقاً</Banner>}
 
                 <div className="mt-5 flex flex-col gap-2">
                   {bill.status === 'unpaid' ? (
