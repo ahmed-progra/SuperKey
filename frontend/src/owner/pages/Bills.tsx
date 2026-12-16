@@ -6,7 +6,7 @@ import { Banner, Button, Chips, DetailRow, EmptyState, ErrorState, inputCls, Ltr
 import { useAsync } from '../../shared/useAsync'
 import { useToast } from '../../shared/useToast'
 import { BillLine, ListCard, PageTitle } from '../components/parts'
-import { lastMonths } from '../data'
+import { lastMonths, useMonth, whenMonth } from '../data'
 
 type Status = 'all' | OwnerBillFilter
 const STATUSES: { value: Status; label: string }[] = [
@@ -16,10 +16,14 @@ const STATUSES: { value: Status; label: string }[] = [
 
 export default function Bills() {
   const months = lastMonths().reverse()
-  const [month, setMonth] = useState(thisMonth())
+  const cycle = useMonth()
+  const { month, setMonth } = cycle
   const [status, setStatus] = useState<Status>('all')
   const [search, setSearch] = useState('')
-  const { data, error, reload } = useAsync(() => ownerApi.getBills(month, status === 'all' ? undefined : status), `${month}|${status}`)
+  const bills = useAsync(() => whenMonth(month, (m) => ownerApi.getBills(m, status === 'all' ? undefined : status)), `${month}|${status}`)
+  const { data } = bills
+  const error = cycle.error ?? bills.error
+  const reload = () => { cycle.reload(); bills.reload() }
   const [open, setOpen] = useState<Bill | null>(null)
   const [toast, setToast] = useToast()
 
@@ -31,7 +35,7 @@ export default function Bills() {
       <PageTitle title="الفواتير">
         <Button to="/owner/bills/issue" size="sm" icon={<PlusIcon size={18} />}>إصدار</Button>
       </PageTitle>
-      <Chips label="الشهر" options={months.map((m) => ({ value: m, label: formatMonth(m) }))} value={month} onChange={setMonth} />
+      <Chips label="الشهر" options={months.map((m) => ({ value: m, label: formatMonth(m) }))} value={month ?? thisMonth()} onChange={setMonth} />
       <Chips label="الحالة" options={STATUSES} value={status} onChange={setStatus} />
       <div className="relative">
         <SearchIcon size={18} className="pointer-events-none absolute start-4 top-1/2 -translate-y-1/2 text-muted" />
@@ -54,7 +58,7 @@ export default function Bills() {
         </>
       )}
       <div className="h-2" />
-      {open && <BillSheet bill={open} onClose={() => setOpen(null)} onReminded={(msg) => { setToast(msg); reload() }} />}
+      {open && <BillSheet bill={open} onClose={() => setOpen(null)} onReminded={(msg) => { setToast(msg); bills.reload() }} />}
       <Toast message={toast} />
     </div>
   )

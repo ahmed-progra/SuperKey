@@ -1,6 +1,8 @@
 // Owner screens read only README Section 9 data; these helpers combine it.
 import { ownerApi, type Bill } from '../api'
+import { useState } from 'react'
 import { addMonths, thisMonth } from '../shared/format'
+import { useAsync } from '../shared/useAsync'
 
 /** The last `n` months, oldest first, ending with this month. */
 export const lastMonths = (n = 6) => Array.from({ length: n }, (_, i) => addMonths(thisMonth(), i - n + 1))
@@ -10,6 +12,17 @@ export async function cycleSummary() {
   const s = await ownerApi.getSummary(thisMonth())
   return s.bills_count ? s : ownerApi.getSummary(addMonths(thisMonth(), -1))
 }
+
+/** The month an owner list opens on: the cycle month until one is picked. */
+export function useMonth() {
+  const cycle = useAsync(cycleSummary)
+  const [picked, setPicked] = useState<string | null>(null)
+  return { month: picked ?? cycle.data?.month, setMonth: setPicked, error: cycle.error, reload: cycle.reload }
+}
+
+/** Waits (never settles) until `month` is known, so useAsync keeps showing the skeleton. */
+export const whenMonth = <T,>(month: string | undefined, load: (m: string) => Promise<T>) =>
+  month ? load(month) : new Promise<T>(() => {})
 
 /** Collected per month by channel. README statuses: `paid` = SuperQi, `paid_cash` = cash. */
 export const toPoint = (month: string, bills: Bill[]) => ({

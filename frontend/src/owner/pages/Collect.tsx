@@ -6,7 +6,7 @@ import { AlertIcon, CoinsIcon, SearchIcon } from '../../shared/icons'
 import { Button, Chips, EmptyState, ErrorState, inputCls, Skeleton } from '../../shared/ui'
 import { useAsync } from '../../shared/useAsync'
 import { BillLine, ListCard, PageTitle, StatTile } from '../components/parts'
-import { lastMonths } from '../data'
+import { lastMonths, useMonth, whenMonth } from '../data'
 
 type Method = 'all' | 'paid' | 'paid_cash'
 const METHODS: { value: Method; label: string }[] = [
@@ -16,10 +16,14 @@ const METHODS: { value: Method; label: string }[] = [
 /** Teammate's «المدفوعات»: what was collected in a month, by channel. Read only. */
 export default function Collect() {
   const [params] = useSearchParams()
-  const [month, setMonth] = useState(thisMonth())
+  const cycle = useMonth()
+  const { month, setMonth } = cycle
   const [method, setMethod] = useState<Method>('all')
   const [search, setSearch] = useState(params.get('search') ?? '')
-  const { data, error, reload } = useAsync(() => ownerApi.getBills(month), month)
+  const bills = useAsync(() => whenMonth(month, (m) => ownerApi.getBills(m)), String(month))
+  const { data } = bills
+  const error = cycle.error ?? bills.error
+  const reload = () => { cycle.reload(); bills.reload() }
 
   const paid = data?.filter((b) => b.status !== 'unpaid')
   const sum = (s: Method) => paid?.filter((b) => b.status === s).reduce((a, b) => a + b.total, 0) ?? 0
@@ -30,7 +34,7 @@ export default function Collect() {
       <PageTitle title="التحصيل">
         <Button to="/owner/collect/cash" size="sm" icon={<CoinsIcon size={18} />}>دفع نقدي</Button>
       </PageTitle>
-      <Chips label="الشهر" options={lastMonths().reverse().map((m) => ({ value: m, label: formatMonth(m) }))} value={month} onChange={setMonth} />
+      <Chips label="الشهر" options={lastMonths().reverse().map((m) => ({ value: m, label: formatMonth(m) }))} value={month ?? thisMonth()} onChange={setMonth} />
       <div className="grid grid-cols-2 gap-3">
         <StatTile label="عبر سوبر كي" value={formatAmount(sum('paid'))} tone="paid" />
         <StatTile label="نقداً" value={formatAmount(sum('paid_cash'))} />

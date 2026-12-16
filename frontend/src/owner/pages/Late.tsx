@@ -28,7 +28,7 @@ export default function Late() {
     const results = await Promise.allSettled(chosen.map((id) => ownerApi.remind(id)))
     const bad = results.filter((r) => r.status === 'rejected').length
     setFailed(bad)
-    if (bad < chosen.length) setToast(`تم إرسال ${chosen.length - bad} تذكير`)
+    if (bad < chosen.length) setToast(`تم إرسال التذكيرات (${chosen.length - bad})`)
     setPicked([])
     setBusy(false)
   }
@@ -77,9 +77,11 @@ export default function Late() {
       </div>
       {data && data.length > 0 && (
         <div className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-app bg-page/95 px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur">
-          <Button className="w-full" loading={busy} disabled={!chosen.length} icon={<BellIcon size={18} />} onClick={remind}>
-            {chosen.length ? `إرسال تذكير (${chosen.length})` : 'حدّد مشتركين للتذكير'}
-          </Button>
+          {chosen.length || busy ? (
+            <Button className="w-full" loading={busy} icon={<BellIcon size={18} />} onClick={remind}>إرسال تذكير ({chosen.length})</Button>
+          ) : (
+            <p className="flex min-h-12 items-center justify-center text-sm text-muted">حدّد مشتركين لإرسال تذكير</p>
+          )}
         </div>
       )}
       <Toast message={toast} />
