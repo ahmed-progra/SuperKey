@@ -85,7 +85,7 @@ Most Iraqi households pay a **second electricity bill every month** to a local p
 
 ```
 ┌─────────────────────────── frontend (one React app) ───────────────────────────┐
-│  /              → sign-in by phone → customer or owner side                      │
+│  /              → role choice (remembered) → customer or owner side             │
 │  /customer/*    → customer interface                                            │
 │  /owner/*       → owner interface                                               │
 │  src/api/       → the ONLY place that talks to the backend (real or mock)       │
@@ -171,13 +171,16 @@ amperi/
 ### Owner (`/owner/*`)
 | Route | Screen | API |
 |-------|--------|-----|
-| `/owner` | Home — stat cards: المدفوع / غير المدفوع / المبلغ المستلم | summary |
-| `/owner/subscribers` | Subscribers — search, add, edit, delete | subscribers |
-| `/owner/subscribers/new`, `/owner/subscribers/:id` | Add / edit subscriber | subscribers |
-| `/owner/import` | CSV import — upload → preview → confirm | import |
-| `/owner/bills/issue` | Issue monthly bills — price per amp (normal + golden) | issue |
-| `/owner/bills` | This month's bills, filter by status | bills |
-| `/owner/late` | Late payers — remind, log cash | late, remind, cash |
+| `/owner` | Home: month collected, paid/unpaid ring, late list, 6-month SuperQi vs cash chart | summary, bills, late |
+| `/owner/subscribers` | Subscribers: search, line filter, add / edit / delete in a sheet | subscribers |
+| `/owner/subscribers/import` | CSV import: upload → preview (valid / error / duplicate) → import; CSV template | import |
+| `/owner/bills` | Bills of a month, filter by status, search; remind or log cash per bill | bills, remind |
+| `/owner/bills/issue` | Issue monthly bills: price per amp (normal + golden), estimate, preview, past prices | issue, bills |
+| `/owner/collect` | Collected per month, SuperQi vs cash | bills |
+| `/owner/collect/cash` | Log a cash payment for an unpaid bill (`?bill=` or `?subscriber=`) | cash |
+| `/owner/late` | Late payers: select, bulk remind, log cash | late, remind |
+| `/owner/notifications` | Owner notifications (mock only; proposed endpoint, empty in real mode) | none in Section 9 |
+| `/owner/profile` | Generator profile, read-only | summary, subscribers |
 
 ### Demo flow (must work end to end)
 Owner adds a subscriber → issues bills → customer sees notification + bill → pays → receipt → owner sees the bill as paid and the stats update.
@@ -407,7 +410,7 @@ VITE_USE_MOCK=true                 # false = call the real backend at VITE_API_U
 
 The backend must allow CORS from `http://localhost:5173`.
 
-### Run the customer frontend
+### Run the frontend (both sides)
 
 ```bash
 cd frontend
@@ -415,9 +418,9 @@ npm install
 npm run dev                        # http://localhost:5173  → choose «أنا مشترك» or «أنا صاحب المولدة»
 ```
 
-- **Mock (default):** `frontend/.env` ships with `VITE_USE_MOCK=true`. No backend needed; data lives in the browser (localStorage key `amperi-mock-v1`).
+- **Mock (default):** `frontend/.env` ships with `VITE_USE_MOCK=true`. No backend needed; both sides share one mock store in the browser (localStorage key `amperi-mock-v2`), so an owner's cash payment shows on the customer side and a customer's payment shows in the owner's totals.
 - **Real backend:** create `frontend/.env.local` (gitignored) with `VITE_USE_MOCK=false` and `VITE_API_URL=http://localhost:8000`, then restart `npm run dev`. If the server is down, every screen shows an Arabic error with «إعادة المحاولة».
-- **Reset demo data:** in mock mode the entry screen `/` shows «إعادة ضبط البيانات», which restores the Section 10 seed. It is hidden in real mode.
+- **Reset demo data:** in mock mode the entry screen `/` shows «إعادة ضبط البيانات», which restores the Section 10 seed for both sides and clears the remembered role. It is hidden in real mode.
 - Checks: `npm run build`, `npm run lint`, `npx tsc -b` (plain `tsc --noEmit` checks nothing: the root tsconfig only holds references), `node src/api/mock.check.ts`.
 
 ---
