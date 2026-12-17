@@ -11,6 +11,7 @@ import PayConfirm from './customer/pages/PayConfirm'
 import Payments from './customer/pages/Payments'
 import Receipt from './customer/pages/Receipt'
 import { Entry, NotFound } from './shared/pages'
+import { ErrorBoundary } from './shared/ErrorBoundary'
 import { getRole, type Role } from './shared/session'
 import { MiniAppBar } from './shared/ui'
 
@@ -51,7 +52,8 @@ export default function App() {
       <MiniAppBar />
       {/* Keyed by path so every screen replays its entrance. The nav stays outside: a transform would break its position:fixed. */}
       <main key={pathname} className={`${transition} ${nav ? 'pb-28' : ''}`}>
-        <Routes>
+        <ErrorBoundary>
+          <Routes>
           <Route path="/" element={<Entry />} />
           <Route path="/customer" element={<RequireRole role="customer"><Outlet /></RequireRole>}>
             <Route index element={<Home />} />
@@ -78,7 +80,8 @@ export default function App() {
             <Route path="*" element={<NotFound />} />
           </Route>
           <Route path="*" element={<NotFound />} />
-        </Routes>
+          </Routes>
+        </ErrorBoundary>
       </main>
       {nav}
     </>
