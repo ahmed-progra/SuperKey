@@ -7,15 +7,22 @@ import { Banner, Button, Card, DetailRow, EmptyState, ErrorState, Header, Ltr, S
 import { useAsync } from '../../shared/useAsync'
 import { SuccessCheck } from '../../customer/components/parts'
 import { BillLine, ListCard } from '../components/parts'
-import { lastMonths } from '../data'
+import { billingMonths } from '../data'
 
 /** Record a cash payment for one unpaid bill (README: POST /api/owner/bills/{id}/cash). */
 export default function Cash() {
   const [params, setParams] = useSearchParams()
   const subscriber = Number(params.get('subscriber')) || null
   const { data, error, reload } = useAsync(async () => {
-    const months = await Promise.all(lastMonths().map((m) => ownerApi.getBills(m, 'unpaid')))
-    return months.flat().filter((b) => !subscriber || b.subscriber_id === subscriber).sort((a, b) => a.due_date.localeCompare(b.due_date))
+    // The late list can link to bills older than the month picker.
+    const range = billingMonths()
+    const [late, ...months] = await Promise.all([
+      ownerApi.getLate(),
+      ...range.map((m) => ownerApi.getBills(m, 'unpaid')),
+    ])
+    const unpaid = new Map(months.flat().map((b) => [b.id, b]))
+    for (const b of late) if (!range.includes(b.month)) unpaid.set(b.id, b)
+    return [...unpaid.values()].filter((b) => !subscriber || b.subscriber_id === subscriber).sort((a, b) => a.due_date.localeCompare(b.due_date))
   }, String(subscriber))
   const billId = Number(params.get('bill')) || null
   const [busy, setBusy] = useState(false)
@@ -49,7 +56,7 @@ export default function Cash() {
             <DetailRow label="التاريخ" last>{formatDate(done.payment.paid_at)}</DetailRow>
           </Card>
           <p className="text-center text-sm text-muted">ستظهر الفاتورة «مدفوعة نقداً» لدى المشترك، ووصله إشعار بالدفع.</p>
-          <Button to="/owner/collect" className="w-full">تم</Button>
+          <Button to={`/owner/collect?month=${done.bill.month}`} className="w-full">تم</Button>
           <Button variant="text" size="sm" onClick={() => { setDone(null); setParams({}) }}>تسجيل دفعة أخرى</Button>
         </div>
       </>
@@ -81,7 +88,7 @@ export default function Cash() {
         ) : (
           <>
             {err && <Banner tone="overdue" alert>{err}</Banner>}
-            <p className="text-sm text-muted">اختر الفاتورة المدفوعة ({data.length})</p>
+            <p className="text-sm text-muted">اختر فاتورة لتسجيل الدفع النقدي ({data.length})</p>
             <ListCard>
               {data.map((b) => <BillLine key={b.id} bill={b} onClick={() => setParams({ ...(subscriber && { subscriber: String(subscriber) }), bill: String(b.id) })} />)}
             </ListCard>

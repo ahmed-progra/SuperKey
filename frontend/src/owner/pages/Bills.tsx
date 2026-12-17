@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { ownerApi, type Bill, type OwnerBillFilter } from '../../api'
+import { BILLS, countAr } from '../../shared/count'
 import { errorMessage, formatAmount, formatDate, formatMonth, lineLabel, thisMonth } from '../../shared/format'
 import { BellIcon, BillIcon, CoinsIcon, PlusIcon, SearchIcon } from '../../shared/icons'
 import { Banner, Button, Chips, DetailRow, EmptyState, ErrorState, inputCls, Ltr, Sheet, Skeleton, StatusPill, Toast } from '../../shared/ui'
 import { useAsync } from '../../shared/useAsync'
 import { useToast } from '../../shared/useToast'
 import { BillLine, ListCard, PageTitle } from '../components/parts'
-import { lastMonths, useMonth, whenMonth } from '../data'
+import { useMonth, whenMonth } from '../data'
 
 type Status = 'all' | OwnerBillFilter
 const STATUSES: { value: Status; label: string }[] = [
@@ -15,7 +16,6 @@ const STATUSES: { value: Status; label: string }[] = [
 ]
 
 export default function Bills() {
-  const months = lastMonths().reverse()
   const cycle = useMonth()
   const { month, setMonth } = cycle
   const [status, setStatus] = useState<Status>('all')
@@ -33,9 +33,9 @@ export default function Bills() {
   return (
     <div className="flex flex-col gap-4 px-5">
       <PageTitle title="الفواتير">
-        <Button to="/owner/bills/issue" size="sm" icon={<PlusIcon size={18} />}>إصدار</Button>
+        <Button to={`/owner/bills/issue?month=${month ?? thisMonth()}`} size="sm" icon={<PlusIcon size={18} />}>إصدار</Button>
       </PageTitle>
-      <Chips label="الشهر" options={months.map((m) => ({ value: m, label: formatMonth(m) }))} value={month ?? thisMonth()} onChange={setMonth} />
+      <Chips label="الشهر" options={cycle.months.map((m) => ({ value: m, label: formatMonth(m) }))} value={month ?? thisMonth()} onChange={setMonth} />
       <Chips label="الحالة" options={STATUSES} value={status} onChange={setStatus} />
       <div className="relative">
         <SearchIcon size={18} className="pointer-events-none absolute start-4 top-1/2 -translate-y-1/2 text-muted" />
@@ -49,11 +49,11 @@ export default function Bills() {
         [0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-16 rounded-card" />)
       ) : shown.length === 0 ? (
         <EmptyState icon={<BillIcon size={28} />} title="لا توجد فواتير" body="أصدر فواتير الشهر من «إصدار»، أو غيّر الشهر أو الحالة.">
-          <Button to="/owner/bills/issue" size="sm">إصدار فواتير الشهر</Button>
+          <Button to={`/owner/bills/issue?month=${month ?? thisMonth()}`} size="sm">إصدار فواتير الشهر</Button>
         </EmptyState>
       ) : (
         <>
-          <p className="text-sm text-muted">{shown.length} فاتورة · {formatAmount(shown.reduce((a, b) => a + b.total, 0))}</p>
+          <p className="text-sm text-muted">{countAr(shown.length, BILLS)} · {formatAmount(shown.reduce((a, b) => a + b.total, 0))}</p>
           <ListCard>{shown.map((b) => <BillLine key={b.id} bill={b} onClick={() => setOpen(b)} />)}</ListCard>
         </>
       )}

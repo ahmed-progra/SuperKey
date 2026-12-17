@@ -1,3 +1,5 @@
+> **Historical owner prototype.** Use [README §9](../../README.md#9-api-contract) and [the integration checklist](../API_CHECKLIST.md) for the current app.
+
 # Completion Report — Amperi Role 2 (Generator Owner Dashboard)
 
 ## Delivered

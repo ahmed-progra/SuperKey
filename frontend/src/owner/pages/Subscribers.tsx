@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { ownerApi, type Line, type Subscriber, type SubscriberInput } from '../../api'
-import { isValidPhone, normalizePhone } from '../../shared/csv'
+import { positiveInteger, isValidPhone, normalizePhone } from '../../shared/csv'
 import { errorMessage, lineLabel } from '../../shared/format'
 import { CoinsIcon, PlusIcon, SearchIcon, TrashIcon, UploadIcon, UsersIcon } from '../../shared/icons'
 import { Banner, Button, Chips, EmptyState, ErrorState, Field, inputCls, Ltr, Sheet, Skeleton, StatusPill, Toast } from '../../shared/ui'
@@ -22,18 +22,18 @@ export default function Subscribers() {
   const [toast, setToast] = useToast()
 
   const shown = data?.filter((s) => line === 'all' || s.line === line)
-  const all = data ?? []
+  const all = shown ?? []
   return (
     <div className="flex flex-col gap-4 px-5">
       <PageTitle title="المشتركون">
         <Button size="sm" icon={<PlusIcon size={18} />} onClick={() => setOpen('new')}>إضافة</Button>
       </PageTitle>
 
-      <StatStrip items={[
-        { label: 'مشترك', value: String(all.length) },
-        { label: 'خط ذهبي', value: String(all.filter((s) => s.line === 'golden').length) },
+      {!error && (!data ? <Skeleton className="h-20 rounded-card" /> : <StatStrip items={[
+        { label: 'المشتركون', value: String(all.length) },
+        { label: 'الخط الذهبي', value: String(all.filter((s) => s.line === 'golden').length) },
         { label: 'أمبير', value: String(all.reduce((a, s) => a + s.amps, 0)) },
-      ]} />
+      ]} />)}
 
       <div className="relative">
         <SearchIcon size={18} className="pointer-events-none absolute start-4 top-1/2 -translate-y-1/2 text-muted" />
@@ -48,7 +48,7 @@ export default function Subscribers() {
       ) : !shown ? (
         [0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-16 rounded-card" />)
       ) : shown.length === 0 ? (
-        <EmptyState icon={<UsersIcon size={28} />} title={q ? 'لا يوجد مشتركون مطابقون' : 'لا يوجد مشتركون بعد'}
+        <EmptyState icon={<UsersIcon size={28} />} title={q || line !== 'all' ? 'لا يوجد مشتركون مطابقون' : 'لا يوجد مشتركون بعد'}
           body="أضف مشتركاً جديداً أو استورد قائمة من ملف CSV." />
       ) : (
         <ListCard>
@@ -90,13 +90,17 @@ function SubscriberSheet({ subscriber: s, onClose, onDone }: { subscriber: Subsc
     e.preventDefault()
     if (busy) return
     const phone = normalizePhone(f.phone)
-    const amps = Number(f.amps)
+    const amps = positiveInteger(f.amps)
     const v: typeof errors = {}
     if (!f.name.trim()) v.name = 'الاسم مطلوب'
     if (!isValidPhone(phone)) v.phone = 'رقم الهاتف يبدأ بـ 07 ويتكون من 11 رقماً'
-    if (!Number.isInteger(amps) || amps <= 0) v.amps = 'أدخل عدد أمبيرات صحيحاً'
+    if (!amps) v.amps = 'أدخل عدد أمبيرات صحيحاً'
     setErrors(v)
-    if (Object.keys(v).length) return
+    if (Object.keys(v).length) {
+      const fields = e.currentTarget.querySelectorAll('input')
+      fields[v.name ? 0 : v.phone ? 1 : 2]?.focus()
+      return
+    }
     const body: SubscriberInput = { name: f.name.trim(), phone, amps, line: f.line }
     setBusy('save')
     setApiError(null)
@@ -127,7 +131,7 @@ function SubscriberSheet({ subscriber: s, onClose, onDone }: { subscriber: Subsc
   return (
     <Sheet title={s ? s.name : 'إضافة مشترك جديد'} onClose={onClose} dismissible={!busy}>
       {(close) => (
-        <form onSubmit={save} noValidate className="flex max-h-[70dvh] flex-col gap-4 overflow-y-auto pb-1">
+        <form onSubmit={save} noValidate className="flex flex-col gap-4 pb-1">
           <Field label="الاسم الكامل" error={errors.name}>
             <input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} aria-invalid={!!errors.name} autoComplete="off" className={inputCls} />
           </Field>
@@ -138,7 +142,7 @@ function SubscriberSheet({ subscriber: s, onClose, onDone }: { subscriber: Subsc
           <div className="grid grid-cols-2 gap-3">
             <Field label="عدد الأمبيرات" error={errors.amps}>
               <input value={f.amps} onChange={(e) => setF({ ...f, amps: e.target.value })} aria-invalid={!!errors.amps}
-                type="number" inputMode="numeric" min={1} className={inputCls} />
+                type="text" inputMode="numeric" className={inputCls} />
             </Field>
             <Field label="نوع الخط">
               <select value={f.line} onChange={(e) => setF({ ...f, line: e.target.value as Line })} className={inputCls}>

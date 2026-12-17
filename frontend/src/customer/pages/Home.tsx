@@ -14,7 +14,10 @@ export default function Home() {
   if (!data) return <HomeSkeleton />
 
   const [profile, bills, notifications] = data
-  const current = bills[0] // newest month first (API contract)
+  // Follow the server's overdue flag, then the earliest due date.
+  const unpaid = bills.filter((b) => b.status === 'unpaid')
+    .sort((a, b) => Number(b.is_overdue) - Number(a.is_overdue) || a.due_date.localeCompare(b.due_date))
+  const current = unpaid[0] ?? bills[0]
   const unread = notifications.filter((n) => !n.is_read).length
 
   return (
@@ -32,7 +35,14 @@ export default function Home() {
           </Link>
         </div>
         {current ? (
-          <CurrentBillCard bill={current} />
+          <>
+            <CurrentBillCard bill={current} />
+            {unpaid.length > 1 && (
+              <Link to="/customer/bills?status=unpaid" className="flex min-h-11 items-center justify-center font-semibold text-primary underline">
+                عرض الفواتير غير المدفوعة ({unpaid.length})
+              </Link>
+            )}
+          </>
         ) : (
           <EmptyState icon={<BillIcon size={28} />} title="لا توجد فواتير بعد"
             body="ستظهر فاتورتك هنا عندما يصدرها صاحب المولدة." />

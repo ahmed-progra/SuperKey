@@ -32,7 +32,7 @@ export default function Dashboard() {
         <section aria-label="ملخص الشهر" className="rounded-card bg-primary p-5 text-on-primary shadow-soft">
           <p className="text-sm opacity-85">إجمالي الجباية · {formatMonth(s.month)}</p>
           <AmountText value={s.collected_amount} size="xl" className="mt-1 block" />
-          <p className="mt-2 text-sm opacity-85">نسبة التحصيل {rate}% · المتبقي {formatAmount(s.outstanding_amount)}</p>
+          <p className="mt-2 text-sm opacity-85">نسبة الفواتير المدفوعة {rate}% · المتبقي {formatAmount(s.outstanding_amount)}</p>
         </section>
         <div className="mt-3 grid grid-cols-2 gap-3">
           <Button to="/owner/collect/cash" icon={<CoinsIcon size={18} />}>دفع نقدي</Button>

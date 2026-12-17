@@ -16,6 +16,7 @@ import {
   type SubscriberInput,
 } from './types.ts'
 import { isValidPhone, normalizePhone, parseSubscribersCsv } from '../shared/csv.ts'
+import { importMessage, issueMessage } from '../shared/count.ts'
 
 interface Sub { id: number; name: string; phone: string; amps: number; line: Line }
 interface BillRow { id: number; code: string; subscriber_id: number; month: string; amps: number; line: Line; price_per_amp: number; total: number; issued_at: string; due_date: string; status: BillStatus }
@@ -54,7 +55,7 @@ const nextId = (rows: { id: number }[]) => rows.reduce((m, r) => Math.max(m, r.i
 
 function seed(today: Date): Db {
   const db: Db = { subscribers: structuredClone(SEED_SUBS), bills: [], payments: [], receipts: [], notifications: [], dueSoonSent: [], ownerNotifications: [] }
-  // Current month issued 14 days ago → due 4 days ago, so customer 1 is overdue (README Section 10).
+  // Seed cycle issued 14 days ago → due 4 days ago, so customer 1 is overdue (README Section 10).
   const issueFor = (monthsAgo: number) => {
     const d = new Date(today.getTime() - 14 * DAY)
     if (monthsAgo) {
@@ -90,7 +91,7 @@ function seed(today: Date): Db {
   for (let m = 5; m >= 2; m--) addBill(db.subscribers[0], m, 'paid')
   // Previous month: everyone paid.
   for (const s of db.subscribers) addBill(s, 1, 'paid')
-  // Current month: customer 1 unpaid & overdue, 3 paid, 1 paid_cash, rest unpaid.
+  // Latest seeded cycle: customer 1 unpaid & overdue, 3 paid, 1 paid_cash, rest unpaid.
   const current: BillStatus[] = ['unpaid', 'unpaid', 'paid', 'paid', 'paid', 'paid_cash', 'unpaid', 'unpaid']
   db.subscribers.forEach((s, i) => {
     const bill = addBill(s, 0, current[i])
@@ -99,7 +100,7 @@ function seed(today: Date): Db {
   })
   const issued = db.bills.filter((b) => b.month === db.bills.at(-1)!.month)
   db.ownerNotifications.push({ id: 1, type: 'system', title: 'تم إصدار الفواتير',
-    body: `صدرت ${issued.length} فاتورة لشهر ${issued[0].month.replace('-', '/')} بمبلغ ${money(issued.reduce((a, b) => a + b.total, 0))}`,
+    body: `${issueMessage(issued.length)} لشهر ${issued[0].month.replace('-', '/')} بمبلغ ${money(issued.reduce((a, b) => a + b.total, 0))}`,
     is_read: false, created_at: issued[0].issued_at })
   // `!`: the seed above always gives customer 1 an unpaid current bill.
   const mine = db.bills.find((b) => b.subscriber_id === ME && b.status === 'unpaid')!
@@ -124,18 +125,42 @@ function recordPayment(db: Db, bill: BillRow, method: PaymentMethod, paidBy: num
   return payment
 }
 
-export function createMock(now: () => Date = () => new Date(), persist = typeof localStorage !== 'undefined'): CustomerApi & { owner: OwnerApi } {
-  let db: Db
-  try {
-    db = (persist && JSON.parse(localStorage.getItem(STORE_KEY) ?? 'null')) || seed(now())
-  } catch {
-    db = seed(now())
+// Serialize each read/modify/write across tabs, never the simulated network delay.
+function withStoreLock<T>(action: () => T): Promise<T> {
+  if (typeof navigator !== 'undefined' && navigator.locks) {
+    return navigator.locks.request(STORE_KEY, action)
   }
-  // Storage disabled or full must not crash the app: the demo keeps working in memory.
+  return Promise.resolve().then(action)
+}
+
+export function createMock(now: () => Date = () => new Date(), persist = typeof window !== 'undefined'): CustomerApi & { owner: OwnerApi } {
+  let db = seed(now())
+  let snapshot: string | null = null
+  function refresh() {
+    let raw
+    try { raw = localStorage.getItem(STORE_KEY) } catch {
+      persist = false // Storage disabled: keep the isolated in-memory demo usable.
+      return
+    }
+    if (raw !== null) {
+      db = JSON.parse(raw)
+    } else {
+      db = seed(now())
+      try { localStorage.setItem(STORE_KEY, JSON.stringify(db)) } catch {
+        persist = false
+        return
+      }
+    }
+    snapshot = raw ?? JSON.stringify(db)
+  }
   const save = () => {
-    try { if (persist) localStorage.setItem(STORE_KEY, JSON.stringify(db)) } catch { /* memory only */ }
+    if (!persist) return
+    // On older browsers without Web Locks, reject detected conflicts.
+    if (localStorage.getItem(STORE_KEY) !== snapshot) {
+      throw new ApiError('VALIDATION_ERROR', 'تغيّرت بيانات العرض. أعد تحميل الصفحة.', 409)
+    }
+    localStorage.setItem(STORE_KEY, JSON.stringify(db))
   }
-  save()
 
   // `!` lookups below follow ids this mock wrote itself (subscriber_id, bill_id,
   // payment_id), so they always resolve. Ids from callers go through findBill / 404.
@@ -158,16 +183,14 @@ export function createMock(now: () => Date = () => new Date(), persist = typeof 
     return b
   }
   // Simulated network latency so loading states are visible; returns a deep copy.
-  const reply = <T,>(fn: () => T, ms = 350): Promise<T> =>
-    new Promise((resolve, reject) =>
-      setTimeout(() => {
-        try {
-          resolve(structuredClone(fn()))
-        } catch (e) {
-          reject(e)
-        }
-      }, ms),
-    )
+  async function reply<T>(fn: () => T, ms = 350): Promise<T> {
+    await new Promise<void>((resolve) => setTimeout(resolve, ms))
+    if (!persist) return structuredClone(fn())
+    return withStoreLock(() => {
+      refresh()
+      return structuredClone(fn())
+    })
+  }
 
   // ---- owner helpers ----
   const thisMonth = () => today().slice(0, 7)
@@ -180,11 +203,14 @@ export function createMock(now: () => Date = () => new Date(), persist = typeof 
     if (!s) throw new ApiError('NOT_FOUND', 'المشترك غير موجود', 404)
     return s
   }
-  const checkSub = (b: SubscriberInput): SubscriberInput => {
+  const checkSub = (b: SubscriberInput, editing?: number): SubscriberInput => {
     const name = String(b.name ?? '').trim()
     const phone = normalizePhone(String(b.phone ?? ''))
-    if (!name || !isValidPhone(phone) || !Number.isInteger(b.amps) || b.amps <= 0 || (b.line !== 'normal' && b.line !== 'golden')) {
+    if (!name || !isValidPhone(phone) || !Number.isSafeInteger(b.amps) || b.amps <= 0 || (b.line !== 'normal' && b.line !== 'golden')) {
       throw new ApiError('VALIDATION_ERROR', 'تحقّق من الاسم ورقم الهاتف (07XXXXXXXXX) وعدد الأمبيرات ونوع الخط', 400)
+    }
+    if (db.subscribers.some((s) => s.id !== editing && s.phone === phone)) {
+      throw new ApiError('VALIDATION_ERROR', 'رقم الهاتف مسجّل مسبقاً', 400)
     }
     return { name, phone, amps: b.amps, line: b.line }
   }
@@ -227,7 +253,7 @@ export function createMock(now: () => Date = () => new Date(), persist = typeof 
     // Old bills keep their copied amps/line/price (README Section 8).
     updateSubscriber: (id, body) =>
       reply(() => {
-        const s = Object.assign(findSub(id), checkSub(body))
+        const s = Object.assign(findSub(id), checkSub(body, id))
         save()
         return toSubscriber(s)
       }),
@@ -253,14 +279,15 @@ export function createMock(now: () => Date = () => new Date(), persist = typeof 
           const phones = new Set(db.subscribers.map((s) => s.phone))
           const errors: { row: number; message: string }[] = []
           let imported = 0
+          let id = nextId(db.subscribers)
           for (const r of parsed.rows) {
             if (r.problems.length) { errors.push({ row: r.row, message: r.problems.join('، ') }); continue }
             if (phones.has(r.phone)) { errors.push({ row: r.row, message: 'مكرر: رقم الهاتف مسجّل مسبقاً' }); continue }
             phones.add(r.phone)
-            db.subscribers.push({ id: nextId(db.subscribers), name: r.name, phone: r.phone, amps: r.amps, line: r.line })
+            db.subscribers.push({ id: id++, name: r.name, phone: r.phone, amps: r.amps, line: r.line })
             imported++
           }
-          if (imported) ownerNote('import', 'اكتمل استيراد المشتركين', `أُضيف ${imported} مشتركاً${errors.length ? ` وتُخطّي ${errors.length} صفاً` : ''}`)
+          if (imported) ownerNote('import', 'اكتمل استيراد المشتركين', importMessage(imported, errors.length))
           save()
           return { imported, skipped: errors.length, errors }
         }, 600),
@@ -268,15 +295,20 @@ export function createMock(now: () => Date = () => new Date(), persist = typeof 
 
     issueBills: ({ month, price_per_amp_normal: normal, price_per_amp_golden: golden }) =>
       reply(() => {
-        if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month) || ![normal, golden].every((p) => Number.isInteger(p) && p > 0)) {
+        if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month) || ![normal, golden].every((p) => Number.isSafeInteger(p) && p > 0)) {
           throw new ApiError('VALIDATION_ERROR', 'أدخل الشهر وسعر الأمبير للخطين', 400)
         }
+        const existing = db.bills.filter((b) => b.month === month)
+        const billed = new Set(existing.map((b) => b.subscriber_id))
+        const pending = db.subscribers.filter((s) => !billed.has(s.id))
+        const estimate = pending.reduce((sum, s) => sum + s.amps * (s.line === 'golden' ? golden : normal),
+          existing.reduce((sum, b) => sum + b.total, 0))
+        if (!Number.isSafeInteger(estimate)) throw new ApiError('VALIDATION_ERROR', 'إجمالي الفواتير يتجاوز النطاق الآمن', 400)
         const at = now()
         let issued = 0
-        let skipped = 0
+        const skipped = db.subscribers.length - pending.length
         let total = 0
-        for (const s of db.subscribers) {
-          if (db.bills.some((b) => b.subscriber_id === s.id && b.month === month)) { skipped++; continue }
+        for (const s of pending) {
           const price = s.line === 'golden' ? golden : normal
           const bill: BillRow = {
             id: nextId(db.bills), code: nextCode(), subscriber_id: s.id, month, amps: s.amps, line: s.line,
@@ -289,7 +321,7 @@ export function createMock(now: () => Date = () => new Date(), persist = typeof 
           notify(db, s.id, 'bill_issued', `صدرت فاتورة شهر ${Number(month.slice(5))}`,
             `مبلغ ${money(bill.total)}، تاريخ الاستحقاق ${bill.due_date.replaceAll('-', '/')}`, bill.id, bill.issued_at)
         }
-        if (issued) ownerNote('system', 'تم إصدار الفواتير', `صدرت ${issued} فاتورة لشهر ${month.replace('-', '/')} بمبلغ ${money(total)}`)
+        if (issued) ownerNote('system', 'تم إصدار الفواتير', `${issueMessage(issued)} لشهر ${month.replace('-', '/')} بمبلغ ${money(total)}`)
         save()
         return { issued, skipped, total_amount: total }
       }, 700),
@@ -426,5 +458,7 @@ export const mock = createMock()
 
 /** Wipes stored demo data; the next page load re-seeds it. */
 export function resetMockData() {
-  for (const key of [STORE_KEY, 'amperi-mock-v1', 'amperi_mock_db_v1']) localStorage.removeItem(key) // + older stores
+  return withStoreLock(() => {
+    for (const key of [STORE_KEY, 'amperi-mock-v1', 'amperi_mock_db_v1']) localStorage.removeItem(key)
+  })
 }

@@ -6,9 +6,14 @@ import { clearRole, getRole, HOME, setRole, type Role } from './session'
 import { Button, EmptyState } from './ui'
 
 /** Demo only: restore the shared mock seed for both sides. */
-function resetDemo() {
+async function resetDemo() {
   if (!window.confirm('إعادة بيانات العرض التجريبي إلى حالتها الأولى؟')) return
-  resetMockData()
+  try {
+    await resetMockData()
+  } catch {
+    window.alert('تعذّرت إعادة ضبط بيانات العرض. تحقّق من إعدادات التخزين.')
+    return
+  }
   clearRole()
   window.location.reload()
 }

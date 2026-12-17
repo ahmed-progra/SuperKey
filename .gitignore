@@ -1,1 +1,16 @@
 .playwright-mcp/
+
+# Env files: only .env.example is tracked
+.env
+.env.*
+!.env.example
+
+# Build output, deps, caches, temp
+node_modules/
+dist/
+*.tsbuildinfo
+graphify-out/
+*.zip
+*.log
+*.tmp
+.DS_Store

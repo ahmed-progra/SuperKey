@@ -1,5 +1,8 @@
 import { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { ownerApi, type IssueResult, type Line } from '../../api'
+import { issueMessage } from '../../shared/count'
+import { positiveInteger } from '../../shared/csv'
 import { addMonths, errorMessage, formatAmount, formatMonth, lineLabel, thisMonth } from '../../shared/format'
 import { Banner, Button, Card, Chips, DetailRow, ErrorState, Field, Header, inputCls, Sheet, Skeleton } from '../../shared/ui'
 import { useAsync } from '../../shared/useAsync'
@@ -7,7 +10,9 @@ import { ListCard } from '../components/parts'
 import { lastMonths } from '../data'
 
 export default function IssueBills() {
-  const [month, setMonth] = useState(thisMonth())
+  const [params] = useSearchParams()
+  const choices = [thisMonth(), addMonths(thisMonth(), 1)]
+  const [month, setMonth] = useState(() => choices.find((m) => m === params.get('month')) ?? thisMonth())
   const { data, error, reload } = useAsync(async () => {
     const months = lastMonths().reverse() // newest first
     const [subscribers, ...history] = await Promise.all([ownerApi.getSubscribers(), ...months.map((m) => ownerApi.getBills(m))])
@@ -33,20 +38,21 @@ export default function IssueBills() {
   const last = data.prices[0]
   const g = golden ?? String(last?.golden ?? '')
   const n = normal ?? String(last?.normal ?? '')
-  const price = (line: Line) => Number(line === 'golden' ? g : n) || 0
+  const price = (line: Line) => positiveInteger(line === 'golden' ? g : n)
   const billed = new Set(issued.data.map((b) => b.subscriber_id))
   const pending = data.subscribers.filter((s) => !billed.has(s.id)) // the server skips the rest
   const total = pending.reduce((a, s) => a + s.amps * price(s.line), 0)
   const amps = (line: Line) => pending.filter((s) => s.line === line).reduce((a, s) => a + s.amps, 0)
-  const valid = Number.isInteger(Number(g)) && Number(g) > 0 && Number.isInteger(Number(n)) && Number(n) > 0
+  const monthlyTotal = issued.data.reduce((sum, bill) => sum + bill.total, total)
+  const valid = price('normal') > 0 && price('golden') > 0 && Number.isSafeInteger(monthlyTotal) && total > 0
 
-  async function run(close: () => void) {
-    if (busy) return
+  async function run() {
+    if (!valid || !pending.length || busy) return
     setBusy(true); setErr(null)
     try {
-      setResult(await ownerApi.issueBills({ month, price_per_amp_normal: Number(n), price_per_amp_golden: Number(g) }))
+      setResult(await ownerApi.issueBills({ month, price_per_amp_normal: price('normal'), price_per_amp_golden: price('golden') }))
+      setConfirm(false)
       issued.reload()
-      close()
     } catch (e) {
       setErr(errorMessage(e, 'تعذّر إصدار الفواتير. حاول مرة أخرى.'))
     } finally {
@@ -60,11 +66,11 @@ export default function IssueBills() {
       <div className="flex flex-col gap-4 px-5 pb-8">
         {result && (
           <Banner tone="paid">
-            صدرت {result.issued} فاتورة لشهر {formatMonth(month)} بمبلغ {formatAmount(result.total_amount)}
-            {result.skipped > 0 && `، وتُخطّي ${result.skipped} مشتركاً لديه فاتورة`}.
+            {issueMessage(result.issued)} · {formatMonth(month)}{result.issued > 0 && ' · ' + formatAmount(result.total_amount)}
+            {result.skipped > 0 && `، عدد الفواتير الموجودة مسبقاً (${result.skipped})`}.
           </Banner>
         )}
-        <Chips label="شهر الفاتورة" options={[thisMonth(), addMonths(thisMonth(), 1)].map((m) => ({ value: m, label: formatMonth(m) }))}
+        <Chips label="شهر الفاتورة" options={choices.map((m) => ({ value: m, label: formatMonth(m) }))}
           value={month} onChange={(m) => { setMonth(m); setResult(null); setErr(null) }} />
 
         {!pending.length && !result ? (
@@ -74,28 +80,29 @@ export default function IssueBills() {
           <h2 className="text-lg font-bold">سعر الأمبير لهذا الشهر</h2>
           <div className="grid grid-cols-2 gap-3">
             <Field label="الخط الذهبي (د.ع)" hint={`${amps('golden')} أمبير`}>
-              <input type="number" inputMode="numeric" min={1} value={g} onChange={(e) => setGolden(e.target.value)} placeholder="12000" className={inputCls} />
+              <input type="text" inputMode="numeric" value={g} onChange={(e) => setGolden(e.target.value)} placeholder="12000" className={inputCls} />
             </Field>
             <Field label="الخط العادي (د.ع)" hint={`${amps('normal')} أمبير`}>
-              <input type="number" inputMode="numeric" min={1} value={n} onChange={(e) => setNormal(e.target.value)} placeholder="8000" className={inputCls} />
+              <input type="text" inputMode="numeric" value={n} onChange={(e) => setNormal(e.target.value)} placeholder="8000" className={inputCls} />
             </Field>
           </div>
           <p className="text-xs text-muted">تاريخ الاستحقاق بعد 10 أيام من الإصدار، ويصل إشعار «صدرت فاتورة» لكل مشترك.</p>
         </Card>
 
-        <Card className="px-4">
-          <DetailRow label="فواتير جديدة">{pending.length} من {data.subscribers.length} مشترك</DetailRow>
+        {!valid && <Banner tone="overdue" alert>أدخل سعرين صحيحين موجبين ضمن النطاق الآمن للحساب.</Banner>}
+        {valid && <Card className="px-4">
+          <DetailRow label="فواتير جديدة">{pending.length} من {data.subscribers.length}</DetailRow>
           <DetailRow label="الخط الذهبي">{formatAmount(amps('golden') * price('golden'))}</DetailRow>
           <DetailRow label="الخط العادي">{formatAmount(amps('normal') * price('normal'))}</DetailRow>
           <DetailRow label="الإجمالي المتوقع" last><span className="text-lg font-bold text-primary">{formatAmount(total)}</span></DetailRow>
-        </Card>
+        </Card>}
 
-        {billed.size > 0 && <Banner tone="unpaid">صدرت فواتير {billed.size} مشترك لهذا الشهر؛ سيُصدر للباقين فقط.</Banner>}
+        {billed.size > 0 && <Banner tone="unpaid">صدرت فواتير {billed.size} من المشتركين لهذا الشهر؛ سيُصدر للباقين فقط.</Banner>}
         <Button className="w-full" disabled={!valid} onClick={() => setConfirm(true)}>
-          إصدار {pending.length} فاتورة
+          إصدار الفواتير ({pending.length})
         </Button>
         </>)}
-        {!pending.length && <Button to={`/owner/bills`} variant="outline" className="w-full">عرض الفواتير</Button>}
+        {!pending.length && <Button to={`/owner/bills?month=${month}`} variant="outline" className="w-full">عرض الفواتير</Button>}
 
         {pending.length > 0 && valid && (
           <section className="flex flex-col gap-2">
@@ -130,15 +137,15 @@ export default function IssueBills() {
         )}
       </div>
 
-      {confirm && (
+      {confirm && pending.length > 0 && valid && (
         <Sheet title="تأكيد إصدار الفواتير" onClose={() => setConfirm(false)} dismissible={!busy}>
           {(close) => (
             <div className="flex flex-col gap-4">
               <p className="text-center text-sm leading-7 text-muted">
-                سيُصدر <b className="text-ink">{pending.length}</b> فاتورة لشهر <b className="text-ink">{formatMonth(month)}</b> بإجمالي <b className="text-ink">{formatAmount(total)}</b>. لا تتكرر فاتورة المشترك في الشهر نفسه.
+                عدد الفواتير الجديدة: <b className="text-ink">{pending.length}</b> لشهر <b className="text-ink">{formatMonth(month)}</b> بإجمالي <b className="text-ink">{formatAmount(total)}</b>. لا تتكرر فاتورة المشترك في الشهر نفسه.
               </p>
               {err && <Banner tone="overdue" alert>{err}</Banner>}
-              <Button className="w-full" loading={busy} onClick={() => run(close)}>{busy ? 'جارٍ الإصدار…' : 'نعم، أصدر الفواتير'}</Button>
+              <Button className="w-full" loading={busy} onClick={run}>{busy ? 'جارٍ الإصدار…' : 'نعم، أصدر الفواتير'}</Button>
               <Button variant="text" size="sm" onClick={close} disabled={busy}>رجوع</Button>
             </div>
           )}

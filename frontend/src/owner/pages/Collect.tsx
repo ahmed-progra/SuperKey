@@ -6,7 +6,7 @@ import { AlertIcon, CoinsIcon, SearchIcon } from '../../shared/icons'
 import { Button, Chips, EmptyState, ErrorState, inputCls, Skeleton } from '../../shared/ui'
 import { useAsync } from '../../shared/useAsync'
 import { BillLine, ListCard, PageTitle, StatTile } from '../components/parts'
-import { lastMonths, useMonth, whenMonth } from '../data'
+import { useMonth, whenMonth } from '../data'
 
 type Method = 'all' | 'paid' | 'paid_cash'
 const METHODS: { value: Method; label: string }[] = [
@@ -34,11 +34,11 @@ export default function Collect() {
       <PageTitle title="التحصيل">
         <Button to="/owner/collect/cash" size="sm" icon={<CoinsIcon size={18} />}>دفع نقدي</Button>
       </PageTitle>
-      <Chips label="الشهر" options={lastMonths().reverse().map((m) => ({ value: m, label: formatMonth(m) }))} value={month ?? thisMonth()} onChange={setMonth} />
-      <div className="grid grid-cols-2 gap-3">
+      <Chips label="الشهر" options={cycle.months.map((m) => ({ value: m, label: formatMonth(m) }))} value={month ?? thisMonth()} onChange={setMonth} />
+      {!error && (!paid ? <Skeleton className="h-20 rounded-card" /> : <div className="grid grid-cols-2 gap-3">
         <StatTile label="عبر سوبر كي" value={formatAmount(sum('paid'))} tone="paid" />
         <StatTile label="نقداً" value={formatAmount(sum('paid_cash'))} />
-      </div>
+      </div>)}
       <Button to="/owner/late" variant="outline" size="sm" icon={<AlertIcon size={18} />}>المتأخرون عن السداد</Button>
       <Chips label="قناة الدفع" options={METHODS} value={method} onChange={setMethod} />
       <div className="relative">

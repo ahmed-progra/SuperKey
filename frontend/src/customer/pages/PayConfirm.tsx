@@ -23,6 +23,7 @@ export default function PayConfirm() {
   }, [paying, back])
 
   async function confirm() {
+    if (paying || !bill || bill.id !== id || bill.status !== 'unpaid') return
     setPaying(true)
     setPayError(null)
     try {
@@ -59,6 +60,7 @@ export default function PayConfirm() {
                     </span>
                   </DetailRow>
                   <DetailRow label="المشترك">{bill.subscriber_name}</DetailRow>
+                  <DetailRow label="رمز الفاتورة"><bdi dir="ltr">{bill.code}</bdi></DetailRow>
                   <DetailRow label="الشهر">{formatMonth(bill.month)}</DetailRow>
                   <DetailRow label="المبلغ" last><AmountText value={bill.total} size="lg" className="text-primary" /></DetailRow>
                 </div>

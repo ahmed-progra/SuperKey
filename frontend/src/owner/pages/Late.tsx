@@ -7,7 +7,7 @@ import { Banner, Button, EmptyState, ErrorState, Header, Ltr, Skeleton, Toast } 
 import { useAsync } from '../../shared/useAsync'
 import { useToast } from '../../shared/useToast'
 import { ListCard, StatTile } from '../components/parts'
-import { days, daysLate } from '../data'
+import { daysLate } from '../data'
 
 /** Teammate's «المتأخرون»: compact rows, select, remind in bulk (one README call per bill). */
 export default function Late() {
@@ -49,7 +49,7 @@ export default function Late() {
               <StatTile label="فواتير متأخرة" value={String(data.length)} tone="overdue" />
               <StatTile label="المبلغ المتأخر" value={formatAmount(data.reduce((a, b) => a + b.total, 0))} tone="overdue" />
             </div>
-            {failed > 0 && <Banner tone="overdue" alert>تعذّر إرسال {failed} تذكير. حاول مرة أخرى.</Banner>}
+            {failed > 0 && <Banner tone="overdue" alert>تعذّر إرسال بعض التذكيرات ({failed}). حاول مرة أخرى.</Banner>}
             <label className="flex min-h-11 items-center gap-3 text-sm font-semibold">
               <input type="checkbox" checked={all} onChange={() => setPicked(all ? [] : ids)} className="size-5 accent-primary" />
               تحديد الكل
@@ -57,11 +57,11 @@ export default function Late() {
             <ListCard>
               {data.map((b) => (
                 <li key={b.id} className="flex min-h-16 items-center gap-3 py-2">
-                  <label className="flex min-w-0 flex-1 items-center gap-3">
+                  <label className="flex min-h-11 min-w-0 flex-1 flex-wrap items-center gap-2 py-2">
                     <input type="checkbox" checked={chosen.includes(b.id)} onChange={() => toggle(b.id)} className="size-5 shrink-0 accent-primary" />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate font-semibold">{b.subscriber_name}</span>
-                      <span className="block truncate text-xs text-muted"><Ltr>{b.code}</Ltr> · متأخرة {days(daysLate(b.due_date))}</span>
+                    <span className="min-w-28 flex-1">
+                      <span className="block wrap-anywhere font-semibold">{b.subscriber_name}</span>
+                      <span className="block text-xs text-muted"><Ltr>{b.code}</Ltr> · أيام التأخير: {daysLate(b.due_date)}</span>
                     </span>
                     <span className="shrink-0 text-sm font-bold tabular-nums">{formatAmount(b.total)}</span>
                   </label>
