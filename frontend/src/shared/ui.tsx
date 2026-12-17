@@ -154,7 +154,7 @@ export function Chips<T extends string>({ label, options, value, onChange }: {
 }
 
 /** Text input, select and textarea share one look (owner forms, family search). */
-export const inputCls = 'min-h-12 w-full rounded-inner bg-card px-4 text-base ring-1 ring-line outline-none placeholder:text-muted focus:ring-2 focus:ring-primary aria-invalid:ring-2 aria-invalid:ring-overdue disabled:bg-page disabled:text-muted'
+export const inputCls = 'min-h-12 w-full rounded-inner bg-card px-4 text-base ring-1 ring-muted focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary placeholder:text-muted focus:ring-2 focus:ring-primary aria-invalid:ring-2 aria-invalid:ring-overdue focus-visible:aria-invalid:outline-solid disabled:bg-page disabled:text-muted'
 
 /** Label wrapping its control (so it is labelled without ids), plus hint or error. */
 export function Field({ label, error, hint, children }: { label: string; error?: string; hint?: string; children: ReactNode }) {
@@ -319,7 +319,7 @@ export function Sheet({ title, onClose, dismissible = true, children }: {
       <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} inert={closing}
         onAnimationEnd={(e) => closing && e.target === e.currentTarget && finishClose()}
         className={cx(
-          'relative rounded-t-sheet bg-page px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] outline-none',
+          'relative max-h-[calc(100dvh-env(safe-area-inset-top)-0.5rem)] overflow-y-auto overscroll-contain rounded-t-sheet bg-page px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] outline-none',
           closing ? 'animate-[sheet-down_200ms_var(--ease-out)_forwards]' : 'animate-[sheet-up_320ms_var(--ease-drawer)]',
         )}>
         <div className="cursor-grab touch-none pt-3 pb-4 select-none"

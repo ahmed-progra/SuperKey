@@ -30,8 +30,12 @@ export default function Receipt() {
         ) : (
           <>
             <div className="flex flex-col items-center pt-2 text-center">
-              <SuccessCheck />
-              <h1 className="mt-1 text-2xl font-bold">تم الدفع بنجاح!</h1>
+              {justPaid && (
+                <>
+                  <SuccessCheck />
+                  <h1 className="mt-1 text-2xl font-bold">تم الدفع بنجاح!</h1>
+                </>
+              )}
               <p className="mt-2 max-w-[300px] text-base leading-7 text-muted">
                 تم دفع اشتراك {receipt.generator_name} بمبلغ{' '}
                 <span className="font-bold whitespace-nowrap text-ink">{formatAmount(receipt.amount)}</span>

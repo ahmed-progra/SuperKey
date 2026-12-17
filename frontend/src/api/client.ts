@@ -1,4 +1,5 @@
 import { ApiError, type CustomerApi, type ErrorCode, type OwnerApi } from './types'
+import { importResult, subscriberList } from './validation'
 
 const BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:8000'
 // Demo identities, README Section 9.
@@ -19,13 +20,17 @@ async function request<T>(path: string, identity: Record<string, string>, init?:
     const err = isErrorBody(body) ? body.error : undefined
     throw new ApiError(err?.code ?? 'SERVER_ERROR', err?.message ?? 'حدث خطأ غير متوقع', res.status)
   }
-  // Trust boundary: the backend is our own and follows README Section 9.
+  if (body == null && !path.endsWith('/read') && !path.endsWith('/remind') && init?.method !== 'DELETE') {
+    throw new ApiError('SERVER_ERROR', 'استجابة الخادم غير مكتملة.', res.status)
+  }
   return body as T
 }
 
 /** Narrows `{ error: { code, message } }` (README Section 9 error format). */
 function isErrorBody(b: unknown): b is { error: { code?: ErrorCode; message?: string } } {
-  return typeof b === 'object' && b !== null && 'error' in b && typeof b.error === 'object' && b.error !== null
+  if (!b || typeof b !== 'object' || !('error' in b) || !b.error || typeof b.error !== 'object') return false
+  return 'code' in b.error && typeof b.error.code === 'string' && !!b.error.code &&
+    'message' in b.error && typeof b.error.message === 'string' && !!b.error.message.trim()
 }
 
 const customer = <T,>(path: string, init?: RequestInit) => request<T>(path, CUSTOMER, init)
@@ -46,14 +51,14 @@ export const client: CustomerApi = {
 
 export const ownerClient: OwnerApi = {
   getSummary: (month) => owner(`/api/owner/summary?month=${month}`),
-  getSubscribers: (q = '') => owner(`/api/owner/subscribers?q=${encodeURIComponent(q)}`),
+  getSubscribers: (q = '') => owner(`/api/owner/subscribers?q=${encodeURIComponent(q)}`).then(subscriberList),
   createSubscriber: (body) => owner('/api/owner/subscribers', post(body)),
   updateSubscriber: (id, body) => owner(`/api/owner/subscribers/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
   deleteSubscriber: (id) => owner(`/api/owner/subscribers/${id}`, { method: 'DELETE' }),
   importSubscribers: (file) => {
     const form = new FormData()
     form.append('file', file)
-    return owner('/api/owner/subscribers/import', { method: 'POST', body: form })
+    return owner('/api/owner/subscribers/import', { method: 'POST', body: form }).then(importResult)
   },
   issueBills: (body) => owner('/api/owner/bills/issue', post(body)),
   getBills: (month, status) => owner(`/api/owner/bills?month=${month}${status ? `&status=${status}` : ''}`),

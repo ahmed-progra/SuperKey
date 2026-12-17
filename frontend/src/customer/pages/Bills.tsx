@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { api } from '../../api'
 import { BillIcon } from '../../shared/icons'
 import { EmptyState, ErrorState, Skeleton } from '../../shared/ui'
@@ -19,7 +19,8 @@ const EMPTY: Record<Filter, string> = {
 
 export default function Bills() {
   const { data, error, reload } = useAsync(() => api.getBills())
-  const [filter, setFilter] = useState<Filter>('all')
+  const [params, setParams] = useSearchParams()
+  const filter = FILTERS.find((f) => f.value === params.get('status'))?.value ?? 'all'
 
   // Filtering only groups the API's own status values; nothing is calculated.
   const shown = data?.filter((b) =>
@@ -30,7 +31,7 @@ export default function Bills() {
       <h1 className="pt-2 text-2xl font-bold">فواتيري</h1>
       <div role="group" aria-label="تصفية الفواتير" className="flex gap-2">
         {FILTERS.map((f) => (
-          <button key={f.value} type="button" aria-pressed={filter === f.value} onClick={() => setFilter(f.value)}
+          <button key={f.value} type="button" aria-pressed={filter === f.value} onClick={() => setParams(f.value === 'all' ? {} : { status: f.value }, { replace: true })}
             className={`min-h-11 rounded-full px-5 text-sm font-semibold transition-[color,background-color,transform] duration-200 ease-(--ease-out) active:scale-97 ${
               filter === f.value ? 'bg-primary text-on-primary' : 'bg-card text-muted shadow-soft'}`}>
             {f.label}

@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { api, ApiError, type Bill } from '../../api'
 import { errorMessage, formatDate, formatMonth } from '../../shared/format'
 import { FamilyIcon, SearchIcon } from '../../shared/icons'
@@ -12,21 +12,35 @@ export default function Family() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
+  const revision = useRef(0)
+  function changeCode(next: string) {
+    revision.current++
+    setCode(next.toUpperCase())
+    setBill(null)
+    setError(null)
+    setLoading(false)
+  }
+
   async function search(e: FormEvent) {
     e.preventDefault()
+    const id = ++revision.current
     const q = code.trim()
     if (!q) return setError('أدخل رمز الفاتورة أولاً')
     setLoading(true)
     setError(null)
     setBill(null)
     try {
-      setBill(await api.getBillByCode(q))
+      const match = await api.getBillByCode(q)
+      if (id !== revision.current) return
+      if (match.code.trim().toUpperCase() !== q) return setError('رمز الفاتورة لا يطابق نتيجة البحث. حاول مرة أخرى.')
+      setBill(match)
     } catch (err) {
+      if (id !== revision.current) return
       setError(err instanceof ApiError && err.code === 'NOT_FOUND'
         ? 'لم نجد فاتورة بهذا الرمز. تأكّد منه وحاول مرة أخرى.'
         : errorMessage(err, 'تعذّر البحث الآن. تحقّق من الاتصال وحاول مرة أخرى.'))
     } finally {
-      setLoading(false)
+      if (id === revision.current) setLoading(false)
     }
   }
 
@@ -40,10 +54,10 @@ export default function Family() {
       <Card className="p-4">
         <form onSubmit={search} className="flex flex-col gap-3">
           <label htmlFor="bill-code" className="text-sm font-semibold">رمز الفاتورة</label>
-          <input id="bill-code" name="bill_code" spellCheck={false} value={code} onChange={(e) => setCode(e.target.value.toUpperCase())}
+          <input id="bill-code" name="bill_code" spellCheck={false} value={code} onChange={(e) => changeCode(e.target.value)}
             placeholder="AMP-0000" dir="ltr" autoComplete="off" autoCapitalize="characters" inputMode="text"
             aria-invalid={Boolean(error)} aria-describedby={error ? 'code-error' : undefined}
-            className="min-h-12 rounded-full bg-page px-5 text-center text-lg font-semibold tracking-wider ring-1 ring-line outline-none placeholder:text-muted focus:ring-2 focus:ring-primary" />
+            className="min-h-12 rounded-full bg-page px-5 text-center text-lg font-semibold tracking-wider ring-1 ring-muted outline-none placeholder:text-muted focus:ring-2 focus:ring-primary" />
           {error && <p id="code-error" role="alert" className="text-center text-sm text-overdue">{error}</p>}
           <Button type="submit" loading={loading} icon={<SearchIcon size={18} />} className="w-full">بحث عن الفاتورة</Button>
         </form>

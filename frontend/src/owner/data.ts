@@ -1,11 +1,14 @@
 // Owner screens read only README Section 9 data; these helpers combine it.
 import { ownerApi, type Bill } from '../api'
-import { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { addMonths, thisMonth } from '../shared/format'
 import { useAsync } from '../shared/useAsync'
 
 /** The last `n` months, oldest first, ending with this month. */
 export const lastMonths = (n = 6) => Array.from({ length: n }, (_, i) => addMonths(thisMonth(), i - n + 1))
+
+// Owners can issue next month's bills as well as managing the six-month history.
+export const billingMonths = () => [...lastMonths(), addMonths(thisMonth(), 1)]
 
 /** Summary of the latest month that has bills: this month, or last month before this month's bills are out. */
 export async function cycleSummary() {
@@ -16,8 +19,19 @@ export async function cycleSummary() {
 /** The month an owner list opens on: the cycle month until one is picked. */
 export function useMonth() {
   const cycle = useAsync(cycleSummary)
-  const [picked, setPicked] = useState<string | null>(null)
-  return { month: picked ?? cycle.data?.month, setMonth: setPicked, error: cycle.error, reload: cycle.reload }
+  const [params, setParams] = useSearchParams()
+  const requested = params.get('month')
+  // A cash receipt may point to an older overdue month outside the normal range.
+  const picked = requested && /^\d{4}-(0[1-9]|1[0-2])$/.test(requested) && requested <= addMonths(thisMonth(), 1)
+    ? requested : undefined
+  const months = billingMonths().reverse()
+  if (picked && !months.includes(picked)) months.push(picked)
+  function setMonth(month: string) {
+    const next = new URLSearchParams(params)
+    next.set('month', month)
+    setParams(next, { replace: true })
+  }
+  return { months, month: picked ?? cycle.data?.month, setMonth, error: cycle.error, reload: cycle.reload }
 }
 
 /** Waits (never settles) until `month` is known, so useAsync keeps showing the skeleton. */
@@ -31,8 +45,8 @@ export const toPoint = (month: string, bills: Bill[]) => ({
   cash: bills.filter((b) => b.status === 'paid_cash').reduce((a, b) => a + b.total, 0),
 })
 
-/** Arabic counted noun: 1 يوم واحد, 2 يومان, 3–10 أيام, 11+ يوماً. */
-export const days = (n: number) => (n === 1 ? 'يوم واحد' : n === 2 ? 'يومان' : n <= 10 ? `${n} أيام` : `${n} يوماً`)
-
-/** Days since the due date (late lists). */
-export const daysLate = (due: string) => Math.max(0, Math.round((Date.now() - new Date(`${due}T00:00:00`).getTime()) / 86_400_000))
+// Compare calendar dates, independent of time of day and daylight-saving changes.
+export function daysLate(due: string, now = new Date()) {
+  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())
+  return Math.max(0, (today - Date.parse(due)) / 86_400_000)
+}

@@ -1,6 +1,28 @@
 # HANDOFF — Amperi frontend (customer + owner, one app)
 
-_Last updated: 2026-12-16 (final readiness check, branch `final-fixes`)_
+_Review changes on `fixes/review-findings`, based on `final-fixes` at `313c0f7`._
+
+## Current verification guide
+
+Use [DEMO.md](DEMO.md) for a mock presentation and [the API checklist](docs/API_CHECKLIST.md) after FastAPI is available. The verification and design notes below record earlier development passes.
+
+Run from `frontend` with installed dependencies and Node 24. Browser checks also need an existing Python Playwright installation and Chromium. Use a disposable checkout with fresh output directories for these PowerShell commands. The second build exercises the HTTP client with intercepted responses. The test server binds to loopback and each scenario opens a fresh browser context.
+
+```powershell
+npx tsc -b
+npm run lint
+node src/api/mock.check.ts
+node tests/review.check.mjs
+$env:VITE_USE_MOCK = "true"
+npx vite build
+$env:VITE_USE_MOCK = "false"
+$env:VITE_API_URL = "http://127.0.0.1:49393"
+npx vite build --outDir dist/client
+python tests/review_browser.py dist dist/client
+```
+
+Close that shell after the run. No environment files need editing. Mock requests refresh persisted state under Web Locks when available. Browsers without locks have a best-effort conflict check. Reload to see another tab's updates.
+
 
 ## What was built
 
@@ -49,21 +71,23 @@ Env (optional, see `frontend/.env.example`; `.env` files are gitignored): `VITE_
 cd frontend && npm install && npm run dev     # http://localhost:5173 (mock by default)
 ```
 
-Real backend: put `VITE_USE_MOCK=false` and `VITE_API_URL=http://localhost:8000` in `frontend/.env.local` (gitignored) and restart `npm run dev`. The backend (Teammate 3) is not in this repo yet; when it lands, check it against `docs/API_CHECKLIST.md` (every call the client makes, and the open gaps) before trusting the client.
+The FastAPI service is pending. See [backend verification](docs/API_CHECKLIST.md) for process settings and fixture requirements.
 
 ### Routes
+
+There are 19 screens including entry, eight customer screens and ten owner screens. Three wildcard patterns share the same fallback.
 
 `/` entry · `/customer` home · `/customer/bills` · `/customer/bills/:id` · `/customer/pay/:billId` · `/customer/receipts/:id` · `/customer/payments` · `/customer/family` · `/customer/notifications` · `/owner` home · `/owner/subscribers` · `/owner/subscribers/import` · `/owner/bills` · `/owner/bills/issue` · `/owner/collect` · `/owner/collect/cash` · `/owner/late` · `/owner/notifications` · `/owner/profile` · `*` = «الصفحة غير موجودة». No role chosen, or the other role's routes → `/`.
 
 ### Mock behaviour (matches README Sections 8 and 10)
 
-- Customer 1 «علي حسين كاظم», 5 amps, golden line, 12,000 IQD/amp, so 60,000 per bill. The current-month bill is **unpaid and overdue**. 8 subscribers total; the current month has 3 paid and 1 paid_cash.
+- Customer 1 «علي حسين كاظم», 5 amps, golden line, 12,000 IQD/amp, so 60,000 per bill. The latest seeded cycle has eight bills, including three digital and one cash settlement. Customer 1 starts overdue. The cycle can be in the previous calendar month.
 - Family demo bill: code **`AMP-1002`** (subscriber 2, unpaid). Paying it sets `paid_by_subscriber_id = 1`, the receipt shows `paid_by_name`, and `payment_success` goes to the bill's owner, not the payer.
 - `due_soon` is created when notifications load, for an unpaid bill due within 3 days, **once per bill**. The seed's only unpaid customer bill is already overdue, so `due_soon` doesn't appear in the default demo. `mock.check.ts` proves the logic by moving the clock.
 - `is_overdue` is computed only inside the mock (the "backend"); the UI just displays it.
-- Customer 1 has 4 extra paid months of history, so the home chart has 6 bars. This goes beyond the README seed, which lists only the previous month.
+- Customer 1 has 4 extra paid months of history, so the home chart has 6 bars.
 - Times are local wall-clock ISO strings with no zone suffix, as in the README examples.
-- Demo data lives in localStorage (`amperi-mock-v2`, one store for both roles). Reset it with «إعادة ضبط البيانات» on `/`.
+- Demo data lives in localStorage (`amperi-mock-v2`, one store for both roles). Only in a disposable demo, reset it with «إعادة ضبط البيانات» on `/`.
 
 ### Payment flow
 
@@ -111,14 +135,9 @@ Customer and owner are **one app**: one `package.json`, Vite config, router (`sr
 - Dropped because Section 9 has no field for them: partial payments, custom due date and cash amount/collector/notes (cash pays the full bill), generator registration form, pricing history entity.
 - Lists open on the **cycle month**: this month, or last month while this month has no bills yet (the seed issues 14 days back).
 
-**Demo path, both roles (mock):**
-1. `/` → «إعادة ضبط البيانات» → «أنا صاحب المولدة». Home shows 232,000 د.ع collected, 4 late.
-2. الفواتير → AMP-1002 → «دفع نقدي» → «تأكيد استلام 32,000 د.ع» → success.
-3. «تبديل الحساب» → «أنا مشترك» → «ادفع عن أهلي» → `AMP-1002`: «مدفوعة نقداً».
-4. Home → «ادفع الآن» → «تأكيد الدفع» → receipt.
-5. «تبديل الحساب» → owner: collected is now 324,000 د.ع (75%).
+**Mock walkthrough** — follow [DEMO.md](DEMO.md). Compare totals for the same billing month. The current or following month can be issued and the list opens on the month just issued.
 
-**Verification (390 × 844, Chromium):** `npm run build`, `npm run lint` (0 warnings), `npx tsc -b`, `node src/api/mock.check.ts` pass. All 9 customer routes, all 10 owner routes, entry and both 404s load directly (so reload works) with no horizontal scroll and no console errors. Guards, remembered role and switching checked. 0 text below WCAG AA on every screen (composited computed colors). Owner tap targets ≥ 44 px; list rows 64 px. Real mode (`VITE_USE_MOCK=false`, no server): owner notifications show the empty state; other screens show the Arabic retry state. Lists checked with the clock set to 5 December (cycle month falls back to November).
+**Verification (390 × 844, Chromium):** `npm run build`, `npm run lint` (0 warnings), `npx tsc -b`, `node src/api/mock.check.ts` pass. All 8 customer screens, all 10 owner screens, entry and the shared fallback load directly (so reload works) with no horizontal scroll and no console errors. Guards, remembered role and switching checked. 0 text below WCAG AA on every screen (composited computed colors). Owner tap targets ≥ 44 px; list rows 64 px. Real mode (`VITE_USE_MOCK=false`, no server): owner notifications show the empty state; failed data loads can show the Arabic retry state. Lists checked with the clock set to 5 December (cycle month falls back to November).
 
 ## Design deviations (deliberate)
 
@@ -145,10 +164,8 @@ Customer and owner are **one app**: one `package.json`, Vite config, router (`sr
 
 - **Owner notifications** are a proposed endpoint (not in Section 9): mock only, labelled as demo; the real client returns `[]`, so the screen shows its empty state.
 - **Backend:** not built. The client is written to the README contract but untested against a real server; run it once with `VITE_USE_MOCK=false` when the backend is up.
-- **GitHub:** pushed to `main` (see "Push" below).
 - **`Ambeer/.playwright-mcp/`** holds verification screenshots; it is gitignored.
 - **Fonts:** IBM Plex Sans Arabic loads from Google Fonts, so offline demos fall back to the system font.
-- **Git:** `Ambeer/` is its own repo (branch `main`). The Desktop-level repo was not used.
 - **Demo reset:** the «إعادة ضبط البيانات» link on `/` clears the mock store (and older `amperi-mock-v1` / owner-zip keys) and the remembered role, then reloads; hidden when `VITE_USE_MOCK=false`. `frontend/.env.example` documents both variables.
 - **README:** "Contract notes" added under Section 9 (Baghdad local datetimes without Z or with +03:00; notification body dates `YYYY/MM/DD`).
 
@@ -157,41 +174,12 @@ Customer and owner are **one app**: one `package.json`, Vite config, router (`sr
 - Repo: https://github.com/ahmed-progra/SuperKey
 - Customer stage: `main` @ `5a3682b`
 - Unify pass: branch `unify`, merged into `main` through PR #1 (`bc116ed`)
-- Final readiness check: branch `final-fixes` (pull request into `main`)
+- Final readiness check: branch `final-fixes` at `313c0f7`
 
 ## Team workflow
 
 - **Teammate 2 (Owner interface):** the zip's screens now live in `frontend/src/owner/` on the shared API layer and design (see "Unify pass"). The zip's own API docs in `docs/owner/` describe the old `/api/generators/me/...` contract and are kept for reference only; README Section 9 is the contract.
-- **Teammate 3 (Backend):** branch `backend`. Code in `backend/`. The README Section 9 API contract is final: errors as `{error:{code,message}}`, datetimes in Baghdad local time with no `Z` (or `+03:00`), CORS allowing `http://localhost:5173`.
+- **Teammate 3 (Backend):** branch `backend`. Code in `backend/`. Use README Section 9 and resolve the checklist decisions together. The client expects errors as `{error:{code,message}}`, datetimes in Baghdad local time with no `Z` (or `+03:00`), CORS allowing `http://localhost:5173`.
 - **No direct pushes to `main`.** Every change goes in through a Pull Request.
 
-Both notes below are also in `docs/TEAM_NOTES.md`, ready to send.
-
-### Note for teammate 2 (owner side)
-
-Your screens and features are all still there; what changed is what they sit on. The zip had its own API, mock, types, design tokens and 11 lint warnings, and spoke a different contract (`/api/generators/me/...`, Bearer token, `{detail}` errors) than README Section 9, so it could not run against the team backend or share data with the customer side. Now:
-- Every owner screen calls `ownerApi` (`src/api`), the README Section 9 endpoints with `X-Owner-Id: 1`. In mock mode it is the same store the customer uses, so your cash payment shows up on the customer's bill.
-- Screens use the shared components and tokens, so both sides look like one app at 390 px (4-tab nav instead of the desktop sidebar, compact rows instead of table cards).
-- Excel import is CSV, parsed natively (no `xlsx`, whose fixed version is only on the SheetJS CDN, not npm). The template is CSV with `name,phone,amps,line`.
-- Removed: `lucide-react` (inline SVG icons instead), the separate mock, and the registration gate (profile is read-only: no endpoint for it).
-
-| Zip field | README field |
-|---|---|
-| `full_name` | `name` |
-| `line_type: regular / golden` | `line: normal / golden` |
-| `meter_code`, subscriber `status` | dropped (not in Section 9) |
-| `invoice_no` (INV-…) | `code` (AMP-1002) |
-| `amount`, `paid_amount`, status `partial` | `total`; partial payments dropped |
-| BillStatus `pending` / `overdue` | `unpaid` + computed `is_overdue` |
-| BillStatus `paid` | `paid` (SuperQi) or `paid_cash` |
-| PaymentMethod `zaincash` / `card` / `cash` | `superqi` / `cash` |
-| pricing entity, custom due date | `price_per_amp_normal` / `_golden` on `POST /api/owner/bills/issue`; due = issue + 10 days |
-| notification `read`; types payment/overdue/import/system | `is_read`; same types, proposed endpoint |
-| `/api/generators/me/...`, Bearer, `{detail}` | `/api/owner/...`, `X-Owner-Id: 1`, `{error:{code,message}}` |
-
-### Note for teammate 3 (backend)
-
-- Owner endpoints are exactly README Section 9: `GET /api/owner/summary?month`, `GET/POST /api/owner/subscribers` (`?q=`), `PUT/DELETE /api/owner/subscribers/{id}` (delete → 409 `SUBSCRIBER_HAS_PAYMENTS`), `POST /api/owner/subscribers/import` (multipart, field `file`, CSV) → `{imported, skipped, errors:[{row,message}]}`, `POST /api/owner/bills/issue`, `GET /api/owner/bills?month&status` (`unpaid|paid|paid_cash|overdue`), `GET /api/owner/late`, `POST /api/owner/bills/{id}/remind`, `POST /api/owner/bills/{id}/cash` → `Payment`.
-- Every owner request sends `X-Owner-Id: 1`; errors must be `{error:{code,message}}` with an Arabic `message` (the UI shows it as is).
-- The frontend's `src/api/mock.ts` implements the same rules and `src/api/mock.check.ts` asserts them; it is a quick reference for edge cases (reissue skips, cash on a paid bill → 409, CSV duplicates by phone).
-- **Proposed, not required:** `GET /api/owner/notifications` → `[{id, type: payment|overdue|import|system, title, body, is_read, created_at}]` and `POST /api/owner/notifications/read-all`. Until it exists the real client returns `[]` and the screen shows its empty state.
+See [team notes](docs/TEAM_NOTES.md) for the owner migration and the backend decisions.

@@ -31,6 +31,13 @@ export function GeneratorArt({ className }: { className?: string }) {
         <rect x="52" y="30" width="38" height="54" rx="2" className="fill-none" />
         <rect x="95" y="30" width="38" height="54" rx="2" className="fill-none" />
       </g>
+      <path d="M18 84h120v6H18zM141 84l20-9v6l-20 9z" className="fill-ink/15" />
+      <path d="M22 99h20v4H22zM120 99h20v4h-20z" className="fill-ink/75" />
+      <path d="M62 5h3V2h12v3H62z" className="fill-ink/75" />
+      <path d="M26 69h16l-2 10H24z" className="fill-primary-50 stroke-primary/35" />
+      <path d="M32 70h4l-2 3h2l-5 5 1-4h-2z" className="fill-primary" />
+      <path d="M68 45h7l-4 7h5L66 65l2-10h-5z" className="fill-bolt" />
+      <path d="M54 37v7m0 25v7m77-39v7m0 25v7" className="stroke-ink/40" strokeWidth="2" />
       <rect x="60" y="5" width="7" height="10" rx="1.5" className="fill-ink/60" />
       {FRONT_VENTS.map((x) => <rect key={x} x={x} y="30" width="2.4" height="54" rx="1" className="fill-ink/20" />)}
       {SIDE_VENTS.map((x) => <path key={x} d={`M${x} ${26 - (x - 148) / 3}v52`} className="stroke-ink/20" strokeWidth="2.4" strokeLinecap="round" />)}

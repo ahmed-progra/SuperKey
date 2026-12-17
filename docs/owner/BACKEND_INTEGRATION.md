@@ -1,3 +1,5 @@
+> **Historical owner prototype.** Use [README §9](../../README.md#9-api-contract) and [the integration checklist](../API_CHECKLIST.md) for the current app.
+
 # Backend Integration Guide (for Role 3 – FastAPI)
 
 Frontend → `VITE_API_BASE_URL` + path. All paths are exactly the shared contract; **no path was changed**.

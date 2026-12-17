@@ -9,7 +9,7 @@ This file is the **single source of truth** for the project. Every person and ev
 ## 1. Project status
 
 - **Stage:** university project — a **working prototype** to demo to our professor.
-- Real frontend + real backend + real database, but **no real SuperQi connection and no real money**. Payment goes through a **mock payment gateway**.
+- This repository has a working frontend and browser mock. The planned FastAPI service and database are pending delivery. All prototype payments are simulated.
 - Scope: **Phase 1 (MVP) only.** Do not build Phase 2 or 3 features (Section 5).
 
 ---
@@ -105,7 +105,7 @@ Most Iraqi households pay a **second electricity bill every month** to a local p
 | Database | SQLite (one file, `backend/amperi.db`) — switchable to PostgreSQL later |
 | Payment | Mock gateway inside the backend |
 
-### Repository layout
+### Target repository layout (backend pending)
 ```
 amperi/
 ├── README.md                  ← this file
@@ -139,7 +139,7 @@ amperi/
 ### Rules for everyone
 - **One app.** Customer and owner sides live in the same frontend, under different routes, sharing `src/shared/` and `src/api/`.
 - Pages never call `fetch` directly — only through `src/api/`.
-- The frontend **never calculates bill totals or statuses**; it shows what the backend returns.
+- The API owns issued totals, payment status and overdue flags. The UI estimates before issuance and aggregates returned totals for charts and filtered lists.
 - Never rename a field or endpoint without updating this README first.
 - All UI text in **Arabic**, `dir="rtl"`, mobile-first, large readable font (many users are older).
 - Every screen sits under a simple mini-app header (back, «أمبيري», close) so it looks like it is inside SuperQi.
@@ -183,7 +183,7 @@ amperi/
 | `/owner/profile` | Generator profile, read-only | summary, subscribers |
 
 ### Demo flow (must work end to end)
-Owner adds a subscriber → issues bills → customer sees notification + bill → pays → receipt → owner sees the bill as paid and the stats update.
+Use the existing customer with ID 1. Find their unpaid bill, pay it, open the receipt and verify the same month on the owner side. Adding a subscriber does not switch the customer identity. See [the mock demo](DEMO.md) and [the separate integration checks](docs/API_CHECKLIST.md).
 
 ---
 
@@ -245,7 +245,7 @@ Missing or unknown ID → `401 UNAUTHORIZED`.
 | 401 | `UNAUTHORIZED` | Missing / unknown demo header |
 | 403 | `FORBIDDEN` | Accessing another customer's receipt/payment |
 | 404 | `NOT_FOUND` | Bill, receipt or subscriber not found |
-| 409 | `BILL_ALREADY_PAID` | Paying an already-paid bill |
+| 409 | `BILL_ALREADY_PAID` | Paying an already-paid bill by cash or SuperQi |
 | 409 | `SUBSCRIBER_HAS_PAYMENTS` | Deleting a subscriber who has paid bills |
 | 500 | `SERVER_ERROR` | Anything unexpected |
 
@@ -314,7 +314,7 @@ Missing or unknown ID → `401 UNAUTHORIZED`.
   "id": 3,
   "type": "bill_issued",
   "title": "صدرت فاتورة شهر 12",
-  "body": "مبلغ 60,000 د.ع، تاريخ الاستحقاق 2026-12-11",
+  "body": "مبلغ 60,000 د.ع، تاريخ الاستحقاق 2026/12/11",
   "bill_id": 12,
   "is_read": false,
   "created_at": "2026-12-01T09:00:00"
@@ -341,7 +341,7 @@ Missing or unknown ID → `401 UNAUTHORIZED`.
 | GET | `/api/customer/notifications` | — | `Notification[]`, newest first |
 | POST | `/api/customer/notifications/{id}/read` | — | `{ "ok": true }` |
 
-`POST /api/payments` is the **only** way to pay — for your own bill and for «ادفع عن أهلي». If the bill belongs to another subscriber, the backend sets `paid_by_subscriber_id` to the caller and sends `payment_success` to the bill's owner. The mock gateway always succeeds unless the bill is already paid.
+`POST /api/payments` is the **customer** payment endpoint — for your own bill and for «ادفع عن أهلي». If the bill belongs to another subscriber, the backend sets `paid_by_subscriber_id` to the caller and sends `payment_success` to the bill's owner. The mock gateway always succeeds unless the bill is already paid.
 
 ### Owner endpoints
 | Method | Path | Request | Response |
@@ -362,7 +362,14 @@ Missing or unknown ID → `401 UNAUTHORIZED`.
 - `collected_amount` = sum of `paid` + `paid_cash` bill totals for the month.
 - `outstanding_amount` = sum of `unpaid` bill totals for the month.
 
-### Contract notes (added 2026-12-15)
+### Frontend expectations to confirm with teammate 3
+
+- The mock groups by bill month. `paid_count` includes cash, `unpaid_count` includes overdue and `overdue_count` is a subset of unpaid. Paid plus unpaid equals `bills_count`. The dashboard percentage uses counts. The amount fields use IQD. Empty months return zeros.
+- The portable CSV uses UTF-8 with the first record `name,phone,amps,line`, comma separators, `07XXXXXXXXX`, positive integer amps and `normal` or `golden`. The template starts with a UTF-8 BOM. The server needs to accept files with and without it. The browser uploads the entire reviewed file unchanged, including rejected rows. Revalidate each record, detect duplicates and return numeric counts plus an `errors` array, even when empty.
+- The mock uses normalized phones unique per generator across create, edit and import. It protects paid bills and family payers from deletion. Deleting an eligible subscriber removes their unpaid bills and linked notifications. Confirm these policies before implementing persistence.
+- [API checklist](docs/API_CHECKLIST.md) records the open decisions, including CSV variants and deletion. Duplicate settlement already has a defined response for both channels, `409 BILL_ALREADY_PAID`.
+
+### Contract notes
 - **Datetimes** (`issued_at`, `paid_at`, `created_at`, …) are **local Baghdad time**, ISO 8601 **without `Z`** (`2026-12-15T18:30:00`), or with an explicit `+03:00` offset. Never UTC with `Z`. Dates (`due_date`) stay `YYYY-MM-DD`.
 - **Dates inside notification `body` text** are written `YYYY/MM/DD` (e.g. `تاريخ الاستحقاق 2026/12/11`), the format the UI shows everywhere. Hyphenated dates break badly in RTL text.
 
@@ -370,45 +377,46 @@ Missing or unknown ID → `401 UNAUTHORIZED`.
 
 ## 10. Demo seed data
 
-`backend/app/seed.py` creates (and can reset) this data:
+### Browser demo
 
-| Item | Value |
-|------|-------|
-| Generator | id 1, «مولدة الحي - حي الجامعة», area «حي الجامعة، بغداد», owner «أبو مصطفى» |
-| Owner demo ID | `1` |
-| Subscribers | 8, realistic Iraqi names, amps 2–10, mixed lines |
-| Customer demo ID | `1` — «علي حسين كاظم», 5 amps, golden line |
-| Prices | 12,000 IQD golden · 8,000 IQD normal |
-| Bills | Previous month (all paid) + current month issued: customer 1 unpaid & overdue, 3 paid, 1 paid_cash, rest unpaid |
-| Family demo bill | Subscriber 2 has an unpaid bill with code `AMP-1002` |
-| Sample CSV | `backend/sample_subscribers.csv` — 50 rows |
+The browser mock uses its local clock. The latest seed cycle starts 14 days before the demo date and bills fall due 10 days after issue. During the first 14 days of a month that cycle usually belongs to the preceding month. The dashboard falls back one month if the current month has no bills. Use the month shown on the bill.
+
+### Proposed reproducible integration fixture
+
+Teammate 3 should provide a disposable database fixture and a way to control the test clock. There is no backend seed command in this checkout. For the reference case set both clocks to noon on 2026-12-16 in Baghdad. Use generator and owner ID 1, «مولدة الحي - حي الجامعة», «أبو مصطفى», customer ID 1 «علي حسين كاظم». Match the eight demo identities in `frontend/src/api/mock.ts` (`SEED_SUBS`). Issue the December cycle on December 2, due December 12. Normal costs 8,000 IQD per amp and golden costs 12,000.
+
+| Subscriber | Bill ID | Code | Amps | Line | IQD | Status |
+|---|---|---|---|---|---:|---|
+| 1 | 13 | AMP-1001 | 5 | golden | 60,000 | unpaid |
+| 2 | 14 | AMP-1002 | 4 | normal | 32,000 | unpaid |
+| 3 | 15 | AMP-1003 | 10 | golden | 120,000 | paid |
+| 4 | 16 | AMP-1004 | 3 | normal | 24,000 | paid |
+| 5 | 17 | AMP-1005 | 6 | golden | 72,000 | paid |
+| 6 | 18 | AMP-1006 | 2 | normal | 16,000 | paid_cash |
+| 7 | 19 | AMP-1007 | 8 | normal | 64,000 | unpaid |
+| 8 | 20 | AMP-1008 | 5 | golden | 60,000 | unpaid |
+
+Seed four older paid bills for customer 1 (July–October) followed by eight paid November bills in subscriber order. The mock uses codes `AMP-2001` through `AMP-2012`. Give each settled bill one payment and one receipt, paid three days after issue. Start with 20 bills and 16 receipts. Add one unread issue notification per December bill and one unread reminder for customer 1 on December 15.
+
+| December check | Paid / unpaid / overdue | Collected IQD | Outstanding IQD |
+|---|---|---:|---:|
+| Initial, 43 amps and 448,000 IQD billed | 4 / 4 / 4 | 232,000 | 216,000 |
+| Owner records cash for AMP-1002 | 5 / 3 / 3 | 264,000 | 184,000 |
+| Customer 1 then pays AMP-1001 | 6 / 2 / 2 | 324,000 | 124,000 |
 
 ---
 
 ## 11. Running the project
 
-```bash
-# backend
-cd backend
-python -m venv .venv
-.venv\Scripts\activate            # Windows  (macOS/Linux: source .venv/bin/activate)
-pip install -r requirements.txt
-python -m app.seed                 # create / reset demo data
-uvicorn app.main:app --reload      # http://localhost:8000  (docs: /docs)
+For the future backend, use teammate 3's startup instructions and a disposable test database. The frontend can run independently.
 
-# frontend
-cd frontend
-npm install
-npm run dev                        # http://localhost:5173
-```
-
-`frontend/.env` (optional, gitignored; copy `frontend/.env.example`; these values are also the defaults):
+`frontend/.env` (optional, gitignored; see `frontend/.env.example`; these values are also the defaults):
 ```
 VITE_API_URL=http://localhost:8000
 VITE_USE_MOCK=true                 # false = call the real backend at VITE_API_URL
 ```
 
-The backend must allow CORS from `http://localhost:5173`.
+The backend must answer OPTIONS preflights for `http://localhost:5173` and allow GET, POST, PUT, DELETE and headers `Content-Type`, `X-Customer-Id`, `X-Owner-Id`.
 
 ### Run the frontend (both sides)
 
@@ -419,9 +427,9 @@ npm run dev                        # http://localhost:5173  → choose «أنا 
 ```
 
 - **Mock (default):** no `.env` needed (`VITE_USE_MOCK` unset means mock; see `frontend/.env.example`). No backend needed; both sides share one mock store in the browser (localStorage key `amperi-mock-v2`), so an owner's cash payment shows on the customer side and a customer's payment shows in the owner's totals.
-- **Real backend:** create `frontend/.env.local` (gitignored) with `VITE_USE_MOCK=false` and `VITE_API_URL=http://localhost:8000`, then restart `npm run dev`. If the server is down, every screen shows an Arabic error with «إعادة المحاولة».
-- **Reset demo data:** in mock mode the entry screen `/` shows «إعادة ضبط البيانات», which restores the Section 10 seed for both sides and clears the remembered role. It is hidden in real mode.
-- Checks: `npm run build`, `npm run lint`, `npx tsc -b` (plain `tsc --noEmit` checks nothing: the root tsconfig only holds references), `node src/api/mock.check.ts`.
+- **Backend mode** — follow [the API checklist](docs/API_CHECKLIST.md) once the service is available. Failed reads can show retry states, forms have inline errors and owner notifications use a placeholder.
+- **Reset demo data:** only in a disposable mock context, the entry screen `/` shows «إعادة ضبط البيانات», which restores the Section 10 seed for both sides and clears the remembered role. It is hidden in real mode.
+- Checks: `npm run build`, `npm run lint`, `npx tsc -b` (plain `tsc --noEmit` checks nothing: the root tsconfig only holds references), `node src/api/mock.check.ts`, `node tests/review.check.mjs` (Node 24). For optional isolated browser tests see [HANDOFF.md](HANDOFF.md).
 
 ---
 

@@ -23,10 +23,10 @@ export function OwnerHeader({ name, unread }: { name: string; unread: number }) 
       </Link>
       <div className="min-w-0">
         <p className="text-sm text-muted">صاحب المولدة</p>
-        <h1 className="truncate text-lg font-bold">{name}</h1>
+        <h1 className="wrap-anywhere text-lg font-bold">{name}</h1>
       </div>
       <Link to="/owner/notifications" aria-label={unread ? `الإشعارات، ${unread} غير مقروءة` : 'الإشعارات'}
-        className="relative ms-auto grid size-11 place-items-center rounded-full bg-card text-ink shadow-soft">
+        className="relative ms-auto grid size-11 shrink-0 place-items-center rounded-full bg-card text-ink shadow-soft">
         <BellIcon />
         {unread > 0 && (
           <span className="absolute -top-0.5 -end-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-overdue px-1 text-xs font-bold text-on-primary ring-2 ring-page">
@@ -116,7 +116,7 @@ export function CollectionChart({ points }: { points: MonthPoint[] }) {
         {points.map((p, i) => (
           <div key={p.month} className="flex h-full flex-1 flex-col items-center justify-end gap-1.5">
             <div className="flex h-full w-full items-end justify-center gap-0.5" title={`${formatMonth(p.month)}: سوبر كي ${formatAmount(p.superqi)}، نقداً ${formatAmount(p.cash)}`}>
-              {([['bg-primary-600', p.superqi], ['bg-bolt', p.cash]] as const).map(([cls, v]) => (
+              {([['bg-primary-600', p.superqi], ['bg-bolt ring-1 ring-inset ring-unpaid', p.cash]] as const).map(([cls, v]) => (
                 <div key={cls} className={`bar-grow w-full max-w-3.5 rounded-t-bar ${cls}`}
                   style={{ height: `${v ? Math.max(6, (v / max) * 100) : 0}%`, animationDelay: `${120 + i * 35}ms` }} />
               ))}
@@ -129,6 +129,12 @@ export function CollectionChart({ points }: { points: MonthPoint[] }) {
         <span className="flex items-center gap-1.5"><i className="size-2.5 rounded-full bg-primary-600" />سوبر كي</span>
         <span className="flex items-center gap-1.5"><i className="size-2.5 rounded-full bg-bolt" />نقداً</span>
       </div>
+      <details className="mt-2 text-sm">
+        <summary className="cursor-pointer py-3 font-semibold text-primary">تفاصيل الأشهر</summary>
+        {points.map((p) => (
+          <p key={p.month} className="py-1">{formatMonth(p.month)} · سوبر كي {formatAmount(p.superqi)} · نقداً {formatAmount(p.cash)}</p>
+        ))}
+      </details>
     </Card>
   )
 }

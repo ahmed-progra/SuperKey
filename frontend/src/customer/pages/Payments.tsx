@@ -30,10 +30,11 @@ export default function Payments() {
                     <p className="flex flex-wrap items-center gap-2 font-bold">
                       <Ltr>{p.bill_code}</Ltr>
                       {p.paid_by_subscriber_id !== null && (
-                        <Pill className="bg-unpaid-bg text-unpaid">عن أهلي</Pill>
+                        <Pill className="bg-unpaid-bg text-unpaid">دفعة عن أهلي</Pill>
                       )}
                     </p>
                     <p className="text-xs text-muted">{formatDate(p.paid_at)} · {methodLabel(p.method)}</p>
+                    <p className="mt-1 break-all text-xs text-muted"><Ltr>{p.transaction_no}</Ltr></p>
                   </div>
                   <AmountText value={p.amount} size="sm" />
                 </Card>

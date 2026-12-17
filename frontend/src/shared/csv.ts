@@ -18,9 +18,18 @@ export const CSV_TEMPLATE = '﻿name,phone,amps,line\r\nحسين علي كريم
 
 const westernDigits = (s: string) => s.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660))
 
+// Zero is an invalid sentinel. Do not coerce exponents, fractions or unsafe integers.
+export function positiveInteger(text: string) {
+  const digits = westernDigits(text.trim())
+  const value = Number(digits)
+  return /^\d+$/.test(digits) && Number.isSafeInteger(value) && value > 0 ? value : 0
+}
+
 /** 07xx…, +9647xx…, 7xx… (Excel drops the 0) and Arabic-Indic digits all become 07xxxxxxxxx. */
 export function normalizePhone(input: string) {
-  const d = westernDigits(input).replace(/\D/g, '')
+  const raw = westernDigits(input.trim())
+  if (!/^(?:\+964|\d)[\d ()-]*$/.test(raw)) return ''
+  const d = raw.replace(/[+ ()-]/g, '')
   if (d.startsWith('964')) return '0' + d.slice(3)
   return /^7\d{9}$/.test(d) ? '0' + d : d
 }
@@ -48,12 +57,23 @@ export function splitCsv(text: string): string[][] {
       row.push(cell); rows.push(row); row = []; cell = ''
     } else cell += c
   }
+  if (quoted) throw new SyntaxError('Unclosed CSV field')
   if (cell || row.length) { row.push(cell); rows.push(row) }
-  return rows.filter((r) => r.some((c) => c.trim()))
+  return rows
 }
 
 export function parseSubscribersCsv(text: string): ParsedCsv {
-  const [head, ...body] = splitCsv(text)
+  // Preserve spreadsheet record numbers even when blank records are skipped.
+  let records
+  try {
+    records = splitCsv(text)
+  } catch {
+    return { ok: false, error: 'تحقّق من علامات الاقتباس في ملف CSV.' }
+  }
+  const [header, ...body] = records
+    .map((cells, i) => ({ cells, row: i + 1 }))
+    .filter(({ cells }) => cells.some((c) => c.trim()))
+  const head = header?.cells
   if (!head) return { ok: false, error: 'الملف فارغ.' }
   const keys = head.map((h) => h.trim().toLowerCase())
   const col = (k: keyof typeof HEADERS) => keys.findIndex((h) => HEADERS[k].includes(h))
@@ -63,11 +83,11 @@ export function parseSubscribersCsv(text: string): ParsedCsv {
   if (!body.length) return { ok: false, error: 'لا توجد صفوف بيانات بعد سطر العناوين.' }
   return {
     ok: true,
-    rows: body.map((cells, i) => {
+    rows: body.map(({ cells, row }) => {
       const get = (k: keyof typeof HEADERS) => (col(k) < 0 ? '' : (cells[col(k)] ?? '').trim())
       const name = get('name')
       const phone = normalizePhone(get('phone'))
-      const amps = Number(westernDigits(get('amps')))
+      const amps = positiveInteger(get('amps'))
       const lineRaw = get('line')
       const golden = /^(golden|ذهبي)$/i.test(lineRaw)
       const problems: string[] = []
@@ -75,7 +95,7 @@ export function parseSubscribersCsv(text: string): ParsedCsv {
       if (!isValidPhone(phone)) problems.push('رقم الهاتف غير صحيح')
       if (!Number.isInteger(amps) || amps <= 0) problems.push('عدد الأمبيرات غير صحيح')
       if (lineRaw && !golden && !/^(normal|regular|عادي)$/i.test(lineRaw)) problems.push('نوع الخط غير معروف')
-      return { row: i + 2, name, phone, amps, line: golden ? 'golden' : 'normal', problems }
+      return { row, name, phone, amps, line: golden ? 'golden' : 'normal', problems }
     }),
   }
 }

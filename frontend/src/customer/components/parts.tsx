@@ -88,11 +88,11 @@ export function DueHeroCard({ bill }: { bill?: Bill }) {
       <span aria-hidden="true" className="absolute -bottom-14 end-6 size-32 rounded-full bg-gold/15" />
       <div className="relative flex items-start justify-between gap-3">
         <div>
-          <p className="text-sm">المستحق هذا الشهر</p>
+          <p className="text-sm">{due ? 'المستحق عن ' + formatMonth(bill.month) : 'حالة الفواتير'}</p>
           {due ? (
             <CountUpAmount value={bill.total} />
           ) : (
-            <p className="mt-2 text-lg font-bold">{bill ? 'لا يوجد مبلغ مستحق' : 'لا توجد فاتورة لهذا الشهر بعد'}</p>
+            <p className="mt-2 text-lg font-bold">{bill ? 'لا يوجد مبلغ مستحق' : 'لا توجد فواتير بعد'}</p>
           )}
         </div>
         <span className="grid size-11 place-items-center rounded-full bg-on-primary/15 text-bolt">
@@ -153,7 +153,7 @@ export function BillRow({ bill }: { bill: Bill }) {
         <GeneratorThumb className="size-16" />
         <div className="min-w-0 flex-1">
           <p className="font-bold">{formatMonth(bill.month)}</p>
-          <p className="truncate text-xs text-muted">{bill.generator_name}</p>
+          <p className="text-xs text-muted wrap-anywhere">{bill.generator_name}</p>
           <AmountText value={bill.total} size="sm" className="mt-1 block" />
         </div>
         <StatusPill bill={bill} className="self-start" />
@@ -177,11 +177,10 @@ export function PaymentsChart({ bills }: { bills: Bill[] }) {
         aria-label={`آخر ${last.length} فواتير: ${paidCount} مدفوعة`}>
         {last.map((b, i) => {
           const paid = b.status !== 'unpaid'
-          const latest = i === last.length - 1
           return (
             <div key={b.id} className="flex h-full flex-1 flex-col items-center justify-end gap-1.5">
               <div
-                className={`bar-grow w-full max-w-7 rounded-t-bar ${!paid ? 'bg-primary-50' : latest ? 'bg-bolt' : 'bg-primary-600'}`}
+                className={`bar-grow w-full max-w-7 rounded-t-bar ${paid ? 'bg-primary-600' : 'bg-primary-50 ring-1 ring-inset ring-muted'}`}
                 style={{ height: `${Math.max(12, (b.total / max) * 100)}%`, animationDelay: `${120 + i * 35}ms` }}
                 title={`${formatMonth(b.month)}: ${formatAmount(b.total)}`}
               />
@@ -192,8 +191,14 @@ export function PaymentsChart({ bills }: { bills: Bill[] }) {
       </div>
       <div className="mt-3 flex gap-4 text-xs text-muted">
         <span className="flex items-center gap-1.5"><i className="size-2.5 rounded-full bg-primary-600" />مدفوعة</span>
-        <span className="flex items-center gap-1.5"><i className="size-2.5 rounded-full bg-primary-50 ring-1 ring-line" />غير مدفوعة</span>
+        <span className="flex items-center gap-1.5"><i className="size-2.5 rounded-full bg-primary-50 ring-1 ring-muted" />غير مدفوعة</span>
       </div>
+      <details className="mt-2 text-sm">
+        <summary className="cursor-pointer py-3 font-semibold text-primary">تفاصيل الأشهر</summary>
+        {last.map((b) => (
+          <p key={b.id} className="py-1">{formatMonth(b.month)} · {formatAmount(b.total)} · {statusLine(b)}</p>
+        ))}
+      </details>
     </Card>
   )
 }
